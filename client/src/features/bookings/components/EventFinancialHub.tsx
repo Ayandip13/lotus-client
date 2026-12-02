@@ -97,7 +97,7 @@ export const EventFinancialHub: React.FC<EventFinancialHubProps> = ({ eventId })
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
           <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Invoiced</span>
           <p className="text-lg font-bold text-slate-900 mt-1">₹{summary.totalInvoiced.toLocaleString()}</p>
@@ -110,14 +110,21 @@ export const EventFinancialHub: React.FC<EventFinancialHubProps> = ({ eventId })
           </p>
         </div>
 
-        <div className="p-3.5 bg-rose-50/70 border border-rose-200/80 rounded-xl">
-          <span className="text-[10px] uppercase font-bold text-rose-800 block">Customer Due</span>
-          <p className="text-lg font-bold text-rose-600 mt-1">
+        <div className="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-xl">
+          <span className="text-[10px] uppercase font-bold text-amber-800 block">Customer Due</span>
+          <p className="text-lg font-bold text-amber-700 mt-1">
             ₹{summary.remainingCustomerDue.toLocaleString()}
           </p>
         </div>
 
-        <div className="p-3.5 bg-slate-900 text-white rounded-xl">
+        <div className="p-3.5 bg-rose-50/70 border border-rose-200/80 rounded-xl">
+          <span className="text-[10px] uppercase font-bold text-rose-800 block">Total Expenses</span>
+          <p className="text-lg font-bold text-rose-600 mt-1">
+            - ₹{(summary.totalExpenses || 0).toLocaleString()}
+          </p>
+        </div>
+
+        <div className="p-3.5 bg-slate-900 text-white rounded-xl col-span-2 sm:col-span-1">
           <span className="text-[10px] uppercase font-bold text-slate-300 block">Net Balance</span>
           <p className={`text-lg font-black mt-1 ${netCashflow >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
             {netCashflow >= 0 ? '+ ' : ''}₹{netCashflow.toLocaleString()}

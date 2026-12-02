@@ -12,6 +12,7 @@ import {
   TableEmptyState,
 } from '../../../components/ui/Table';
 import { Badge } from '../../../components/ui/Badge';
+import { isPastDate } from '../../../lib/utils';
 
 interface BookingTableProps {
   bookings: BookingEvent[];
@@ -146,8 +147,9 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onDeleteCl
 
                   <button
                     onClick={() => onDeleteClick(booking)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                    title="Delete Booking"
+                    disabled={isPastDate(booking.eventDate)}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                    title={isPastDate(booking.eventDate) ? 'Past event records cannot be deleted' : 'Delete Booking'}
                   >
                     <Trash2 className="w-4 h-4" />
                     <span className="sr-only">Delete</span>

@@ -10,7 +10,7 @@ import {
   queryEventsSchema,
 } from '../modules/events/event.schema';
 import { requireAuth } from '../middleware/auth.middleware';
-import { UnauthorizedError, BadRequestError, NotFoundError } from '../utils/appError';
+import { UnauthorizedError, BadRequestError, ForbiddenError, NotFoundError } from '../utils/appError';
 
 const runEventTests = async () => {
   console.log('====================================================');
@@ -282,6 +282,26 @@ const runEventTests = async () => {
 
       // Clean up test document
       await Event.findByIdAndDelete(createdEventId);
+    });
+
+    await test('Delete Protection: rejects deletion of past event record', async () => {
+      const pastEvent = await eventService.createEvent(partner1._id, {
+        title: 'Past Historical Event',
+        eventDate: '2020-01-15T10:00:00.000Z',
+        guestName: 'Old Guest',
+        guestPhone: '9830000000',
+      });
+
+      try {
+        await assert.rejects(
+          async () => {
+            await eventService.deleteEvent(pastEvent._id.toString(), partner1._id);
+          },
+          ForbiddenError
+        );
+      } finally {
+        await Event.findByIdAndDelete(pastEvent._id);
+      }
     });
 
     // --- 12. Unauthorized Access Protection ---

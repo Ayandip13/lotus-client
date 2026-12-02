@@ -5,7 +5,8 @@ import { Transaction } from '../transactions/transaction.model';
 import { CashMovement } from '../cashCustody/cashCustody.model';
 import { Partner } from '../partners/partner.model';
 import { CreateInvoiceInput, UpdateInvoiceInput, RecordInvoicePaymentInput, QueryInvoicesInput } from './invoice.schema';
-import { BadRequestError, NotFoundError } from '../../utils/appError';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/appError';
+import { isPastDate } from '../../utils/dateUtils';
 import { PaginationMetadata } from '../../types/api.types';
 
 export interface CustomerDueItem {
@@ -532,6 +533,10 @@ export class InvoiceService {
     const invoice = await Invoice.findOne({ _id: id, isDeleted: false });
     if (!invoice) {
       throw new NotFoundError('Invoice not found or has already been deleted');
+    }
+
+    if (isPastDate(invoice.invoiceDate)) {
+      throw new ForbiddenError('Past invoice records cannot be deleted');
     }
 
     if (invoice.payments && invoice.payments.length > 0) {

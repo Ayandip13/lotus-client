@@ -19,6 +19,7 @@ import { DeleteInvoiceModal } from '../components/DeleteInvoiceModal';
 import { useInvoices, useDeleteInvoice } from '../hooks/useInvoices';
 import { useBookings } from '../../bookings/hooks/useBookings';
 import { usePartnerSummaries } from '../../accounts/hooks/useAccounts';
+import { isPastDate } from '../../../lib/utils';
 
 export const InvoiceListPage: React.FC = () => {
   const navigate = useNavigate();
@@ -286,9 +287,15 @@ export const InvoiceListPage: React.FC = () => {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-7 w-7 p-0 hover:bg-rose-50 text-slate-400 hover:text-rose-600 disabled:opacity-30"
-                          title={inv.amountPaid > 0 ? 'Cannot delete invoice with payments recorded' : 'Delete Invoice'}
-                          disabled={inv.amountPaid > 0}
+                          className="h-7 w-7 p-0 hover:bg-rose-50 text-slate-400 hover:text-rose-600 disabled:opacity-30 disabled:cursor-not-allowed"
+                          title={
+                            inv.amountPaid > 0
+                              ? 'Cannot delete invoice with payments recorded'
+                              : isPastDate(inv.invoiceDate)
+                              ? 'Past invoice records cannot be deleted'
+                              : 'Delete Invoice'
+                          }
+                          disabled={inv.amountPaid > 0 || isPastDate(inv.invoiceDate)}
                           onClick={() => setInvoiceToDelete(inv)}
                         >
                           <Trash2 className="w-3.5 h-3.5" />

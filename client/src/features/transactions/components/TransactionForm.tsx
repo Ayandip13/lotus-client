@@ -67,8 +67,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       amount: initialData?.amount || ('' as unknown as number),
       transactionDate: initialDateStr,
       description: initialData?.description || '',
-      paymentSource: initialData?.paymentSource || 'COMMON_BUSINESS',
-      partner: initialData?.partner || currentPartner?.id || '',
+      paymentSource: initialData?.paymentSource || 'PARTNER_PERSONAL',
+      partner: initialData?.partner || '',
       relatedEvent: initialData?.relatedEvent || '',
     },
   });

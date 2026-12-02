@@ -1,7 +1,8 @@
 import mongoose, { Types } from 'mongoose';
 import { Event, IEvent } from './event.model';
 import { CreateEventInput, UpdateEventInput, QueryEventsInput } from './event.schema';
-import { BadRequestError, NotFoundError } from '../../utils/appError';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/appError';
+import { isPastDate } from '../../utils/dateUtils';
 import { PaginationMetadata } from '../../types/api.types';
 
 export interface PaginatedEventsResult {
@@ -154,6 +155,10 @@ export class EventService {
     const event = await Event.findOne({ _id: id, isDeleted: false });
     if (!event) {
       throw new NotFoundError('Booking/event not found');
+    }
+
+    if (isPastDate(event.eventDate)) {
+      throw new ForbiddenError('Past event records cannot be deleted');
     }
 
     event.isDeleted = true;

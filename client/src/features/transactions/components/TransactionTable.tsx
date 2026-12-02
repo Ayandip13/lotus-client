@@ -23,6 +23,7 @@ import {
   TableEmptyState,
 } from '../../../components/ui/Table';
 import { Badge } from '../../../components/ui/Badge';
+import { isPastDate } from '../../../lib/utils';
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -237,8 +238,9 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
 
                   <button
                     onClick={() => onDeleteClick(tx)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors"
-                    title="Delete Transaction"
+                    disabled={isPastDate(tx.transactionDate)}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                    title={isPastDate(tx.transactionDate) ? 'Past transaction records cannot be deleted' : 'Delete Transaction'}
                   >
                     <Trash2 className="w-4 h-4" />
                     <span className="sr-only">Delete</span>

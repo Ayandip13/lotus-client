@@ -18,6 +18,7 @@ import { RecordCustomerPaymentModal } from '../../dues/components/RecordCustomer
 import { useInvoiceDetails, useDeleteInvoice } from '../hooks/useInvoices';
 import { DeleteInvoiceModal } from '../components/DeleteInvoiceModal';
 import { usePartnerSummaries } from '../../accounts/hooks/useAccounts';
+import { isPastDate } from '../../../lib/utils';
 
 export const InvoiceDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -189,9 +190,15 @@ export const InvoiceDetailsPage: React.FC = () => {
             variant="outline"
             size="sm"
             leftIcon={<Trash2 className="w-4 h-4 text-rose-600" />}
-            className="text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 shadow-sm disabled:opacity-40"
-            disabled={invoice.amountPaid > 0}
-            title={invoice.amountPaid > 0 ? 'Cannot delete an invoice that has payments recorded' : 'Delete Invoice'}
+            className="text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={invoice.amountPaid > 0 || isPastDate(invoice.invoiceDate)}
+            title={
+              invoice.amountPaid > 0
+                ? 'Cannot delete an invoice that has payments recorded'
+                : isPastDate(invoice.invoiceDate)
+                ? 'Past invoice records cannot be deleted'
+                : 'Delete Invoice'
+            }
             onClick={() => setIsDeleteModalOpen(true)}
           >
             Delete

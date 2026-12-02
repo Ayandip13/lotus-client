@@ -11,7 +11,7 @@ import {
   updateTransactionSchema,
 } from '../modules/transactions/transaction.schema';
 import { storageService } from '../services/storage';
-import { BadRequestError, NotFoundError } from '../utils/appError';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../utils/appError';
 
 const runTransactionTests = async () => {
   console.log('====================================================');
@@ -254,7 +254,7 @@ const runTransactionTests = async () => {
       const txToDelete = await transactionService.createTransaction(partner1._id, {
         transactionType: 'BUSINESS_EXPENSE',
         amount: 2000,
-        transactionDate: '2026-11-01T16:00:00.000Z',
+        transactionDate: new Date().toISOString(),
         description: 'Temporary expense to be deleted',
         paymentSource: 'COMMON_BUSINESS',
       });
@@ -281,6 +281,27 @@ const runTransactionTests = async () => {
 
       // Clean up
       await Transaction.findByIdAndDelete(txToDelete._id);
+    });
+
+    await test('Delete Protection: rejects deletion of past-dated transaction', async () => {
+      const pastTx = await transactionService.createTransaction(partner1._id, {
+        transactionType: 'BUSINESS_EXPENSE',
+        amount: 500,
+        transactionDate: '2020-01-15T10:00:00.000Z',
+        description: 'Historical expense',
+        paymentSource: 'COMMON_BUSINESS',
+      });
+
+      try {
+        await assert.rejects(
+          async () => {
+            await transactionService.deleteTransaction(pastTx._id.toString(), partner1._id);
+          },
+          ForbiddenError
+        );
+      } finally {
+        await Transaction.findByIdAndDelete(pastTx._id);
+      }
     });
 
   } finally {

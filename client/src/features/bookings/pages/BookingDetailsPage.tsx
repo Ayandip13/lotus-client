@@ -18,6 +18,7 @@ import {
 import { bookingService } from '../services/bookingService';
 import { DeleteBookingModal } from '../components/DeleteBookingModal';
 import { Button } from '../../../components/ui/Button';
+import { isPastDate } from '../../../lib/utils';
 import { Badge } from '../../../components/ui/Badge';
 import { Card, CardHeader, CardTitle, CardContent } from '../../../components/ui/Card';
 import { Alert } from '../../../components/ui/Alert';
@@ -152,6 +153,8 @@ export const BookingDetailsPage: React.FC = () => {
           <Button
             variant="danger"
             size="sm"
+            disabled={isPastDate(booking.eventDate)}
+            title={isPastDate(booking.eventDate) ? 'Past event records cannot be deleted' : 'Delete Booking'}
             onClick={() => setIsDeleteModalOpen(true)}
             leftIcon={<Trash2 className="w-4 h-4" />}
           >

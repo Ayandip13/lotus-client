@@ -5,7 +5,8 @@ import { Event } from '../events/event.model';
 import { CashMovement } from '../cashCustody/cashCustody.model';
 import { CreateTransactionInput, UpdateTransactionInput, QueryTransactionsInput } from './transaction.schema';
 import { storageService, StorageFilePayload } from '../../services/storage';
-import { BadRequestError, NotFoundError } from '../../utils/appError';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/appError';
+import { isPastDate } from '../../utils/dateUtils';
 import { PaginationMetadata } from '../../types/api.types';
 
 export interface PaginatedTransactionsResult {
@@ -319,6 +320,10 @@ export class TransactionService {
     const transaction = await Transaction.findOne({ _id: id, isDeleted: false });
     if (!transaction) {
       throw new NotFoundError('Transaction record not found');
+    }
+
+    if (isPastDate(transaction.transactionDate)) {
+      throw new ForbiddenError('Past transaction records cannot be deleted');
     }
 
     if (transaction.relatedInvoice) {

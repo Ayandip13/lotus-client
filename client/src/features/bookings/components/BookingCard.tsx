@@ -5,6 +5,7 @@ import { BookingEvent } from '../types/booking.types';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
+import { isPastDate } from '../../../lib/utils';
 
 interface BookingCardProps {
   booking: BookingEvent;
@@ -106,8 +107,10 @@ export const BookingCard: React.FC<BookingCardProps> = ({ booking, onDeleteClick
           <Button
             variant="ghost"
             size="sm"
+            disabled={isPastDate(booking.eventDate)}
             onClick={() => onDeleteClick(booking)}
-            className="text-xs h-8 px-2.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50"
+            title={isPastDate(booking.eventDate) ? 'Past event records cannot be deleted' : 'Delete Booking'}
+            className="text-xs h-8 px-2.5 text-rose-600 hover:text-rose-700 hover:bg-rose-50 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span className="sr-only">Delete</span>

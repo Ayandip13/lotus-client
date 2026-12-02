@@ -16,6 +16,7 @@ import { Transaction } from '../types/transaction.types';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { formatINR, formatDate } from './TransactionTable';
+import { isPastDate } from '../../../lib/utils';
 
 interface TransactionCardProps {
   transaction: Transaction;
@@ -163,8 +164,9 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
             </Link>
             <button
               onClick={() => onDeleteClick(transaction)}
-              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md"
-              title="Delete"
+              disabled={isPastDate(transaction.transactionDate)}
+              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-400"
+              title={isPastDate(transaction.transactionDate) ? 'Past transaction records cannot be deleted' : 'Delete'}
             >
               <Trash2 className="w-4 h-4" />
             </button>
