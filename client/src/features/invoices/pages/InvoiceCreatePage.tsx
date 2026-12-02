@@ -606,7 +606,8 @@ export const InvoiceCreatePage: React.FC = () => {
                         type="number"
                         step="1"
                         min="0"
-                        value={item.quantity}
+                        value={item.quantity || ''}
+                        placeholder="1"
                         onChange={(e) => updateItem(idx, 'quantity', parseFloat(e.target.value) || 0)}
                       />
                     </div>
@@ -626,7 +627,8 @@ export const InvoiceCreatePage: React.FC = () => {
                         type="number"
                         step="1"
                         min="0"
-                        value={item.rate}
+                        value={item.rate || ''}
+                        placeholder="e.g. 500"
                         onChange={(e) => updateItem(idx, 'rate', parseFloat(e.target.value) || 0)}
                       />
                     </div>
@@ -639,7 +641,7 @@ export const InvoiceCreatePage: React.FC = () => {
                           step="0.01"
                           min="0"
                           max="100"
-                          value={item.gstRate}
+                          value={item.gstRate || ''}
                           onChange={(e) => updateItem(idx, 'gstRate', Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))}
                           placeholder="e.g. 5"
                         />
@@ -732,7 +734,8 @@ export const InvoiceCreatePage: React.FC = () => {
                   <input
                     type="number"
                     min="0"
-                    value={discount}
+                    value={discount || ''}
+                    placeholder="e.g. 500"
                     onChange={(e) => setDiscount(parseFloat(e.target.value) || 0)}
                     className="w-24 h-7 px-2 text-right rounded border border-slate-300 text-xs"
                   />
@@ -764,7 +767,7 @@ export const InvoiceCreatePage: React.FC = () => {
                         max={grandTotal}
                         step="0.01"
                         value={initialPaidAmount || ''}
-                        placeholder="0"
+                        placeholder="e.g. 5000"
                         onChange={(e) => setInitialPaidAmount(parseFloat(e.target.value) || 0)}
                         className="w-28 h-8 px-2 text-right rounded-lg border border-slate-300 bg-white text-xs font-semibold text-emerald-700"
                       />
