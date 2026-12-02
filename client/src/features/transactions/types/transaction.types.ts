@@ -2,6 +2,7 @@ import { PaginationMetadata } from '../../../types';
 
 export type TransactionType = 'BUSINESS_INCOME' | 'PARTNER_CONTRIBUTION' | 'BUSINESS_EXPENSE';
 export type PaymentSource = 'COMMON_BUSINESS' | 'PARTNER_PERSONAL';
+export type TransactionPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE';
 
 export interface TransactionAttachment {
   _id: string;
@@ -41,6 +42,7 @@ export interface Transaction {
   transactionDate: string;
   description: string;
   paymentSource: PaymentSource;
+  paymentMethod?: TransactionPaymentMethod;
   partner?: PartnerReference;
   relatedEvent?: EventReference;
   attachments: TransactionAttachment[];
@@ -60,6 +62,7 @@ export interface TransactionQueryParams {
   limit?: number;
   transactionType?: TransactionType;
   paymentSource?: PaymentSource;
+  paymentMethod?: TransactionPaymentMethod;
   partner?: string;
   relatedEvent?: string;
   startDate?: string;
@@ -75,6 +78,7 @@ export interface TransactionFormData {
   transactionDate: string;
   description: string;
   paymentSource?: PaymentSource;
+  paymentMethod?: TransactionPaymentMethod;
   partner?: string;
   relatedEvent?: string;
 }

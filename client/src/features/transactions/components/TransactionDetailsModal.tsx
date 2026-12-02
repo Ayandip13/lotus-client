@@ -19,6 +19,7 @@ import { Badge } from '../../../components/ui/Badge';
 import { formatINR, formatDate } from './TransactionTable';
 import { AttachmentViewerModal } from './AttachmentViewerModal';
 import { useAuth } from '../../auth/context/AuthContext';
+import { resolveAttachmentUrl } from '../../../lib/utils';
 
 interface TransactionDetailsModalProps {
   transaction: Transaction | null;
@@ -130,7 +131,10 @@ export const TransactionDetailsModal: React.FC<TransactionDetailsModalProps> = (
                 </div>
                 <div className="mt-2 text-sm font-medium text-slate-900">
                   {transaction.paymentSource === 'COMMON_BUSINESS' ? (
-                    <span className="text-slate-800">Common Business Account</span>
+                    <span className="text-slate-800">
+                      Common Business Account
+                      {transaction.paymentMethod ? ` • ${transaction.paymentMethod.replace('_', ' ')}` : ''}
+                    </span>
                   ) : (
                     <span className="text-purple-700">Partner Personal Funds</span>
                   )}
@@ -209,7 +213,7 @@ export const TransactionDetailsModal: React.FC<TransactionDetailsModalProps> = (
                     >
                       <div className="aspect-video bg-slate-100 flex items-center justify-center overflow-hidden">
                         <img
-                          src={att.url}
+                          src={resolveAttachmentUrl(att.url)}
                           alt={att.originalName || `Receipt ${idx + 1}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                         />

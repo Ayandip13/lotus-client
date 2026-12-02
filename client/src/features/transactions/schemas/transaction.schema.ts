@@ -21,6 +21,7 @@ export const transactionFormSchema = z
       .min(2, 'Description must be at least 2 characters')
       .max(1000, 'Description cannot exceed 1000 characters'),
     paymentSource: z.enum(['COMMON_BUSINESS', 'PARTNER_PERSONAL']).default('COMMON_BUSINESS'),
+    paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE']).optional(),
     partner: z.string().optional(),
     relatedEvent: z.string().optional(),
   })

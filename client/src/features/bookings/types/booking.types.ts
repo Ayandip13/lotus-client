@@ -42,4 +42,7 @@ export interface BookingFormData {
   guestPhone: string;
   guestEmail?: string;
   guestAddress?: string;
+  advanceAmount?: number;
+  advancePaymentMethod?: 'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE';
+  advanceNotes?: string;
 }

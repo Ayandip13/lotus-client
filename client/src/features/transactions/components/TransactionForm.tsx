@@ -68,6 +68,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       transactionDate: initialDateStr,
       description: initialData?.description || '',
       paymentSource: initialData?.paymentSource || 'PARTNER_PERSONAL',
+      paymentMethod: initialData?.paymentMethod || 'CASH',
       partner: initialData?.partner || '',
       relatedEvent: initialData?.relatedEvent || '',
     },
@@ -75,6 +76,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const watchedType = watch('transactionType') as TransactionType;
   const watchedPaymentSource = watch('paymentSource') as PaymentSource;
+  const watchedPaymentMethod = watch('paymentMethod');
 
   // Auto-default partner when switching to partner personal or contribution if not set
   useEffect(() => {
@@ -141,6 +143,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       }
     } else if (values.transactionType === 'BUSINESS_INCOME') {
       formData.append('paymentSource', 'COMMON_BUSINESS');
+      if (values.paymentMethod) {
+        formData.append('paymentMethod', values.paymentMethod);
+      }
     }
 
     if (values.relatedEvent && values.relatedEvent.trim() !== '') {
@@ -359,6 +364,42 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     </span>
                   </div>
                 </label>
+              </div>
+            </div>
+          )}
+
+          {/* Conditional: Payment Method for Cash In (Business Income) */}
+          {watchedType === 'BUSINESS_INCOME' && (
+            <div className="p-2.5 sm:p-3.5 bg-emerald-50/50 rounded-lg border border-emerald-200/80 space-y-2.5">
+              <label className="block text-xs font-semibold text-emerald-900 uppercase tracking-wider">
+                Payment Method Received
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    { value: 'CASH', label: 'Cash' },
+                    { value: 'UPI', label: 'UPI / QR' },
+                    { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+                    { value: 'CHEQUE', label: 'Cheque' },
+                  ] as const
+                ).map((method) => (
+                  <label
+                    key={method.value}
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all ${
+                      watchedPaymentMethod === method.value
+                        ? 'border-emerald-600 bg-white text-emerald-800 shadow-sm ring-1 ring-emerald-600/20'
+                        : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value={method.value}
+                      {...register('paymentMethod')}
+                      className="sr-only"
+                    />
+                    <span>{method.label}</span>
+                  </label>
+                ))}
               </div>
             </div>
           )}

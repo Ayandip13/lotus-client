@@ -122,9 +122,15 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     }
 
     // BUSINESS_INCOME
+    const methodLabels: Record<string, string> = {
+      CASH: 'Cash',
+      UPI: 'UPI',
+      BANK_TRANSFER: 'Bank Transfer',
+      CHEQUE: 'Cheque',
+    };
     return (
       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        Common Acct
+        {tx.paymentMethod ? methodLabels[tx.paymentMethod] || tx.paymentMethod : 'Common Acct'}
       </span>
     );
   };

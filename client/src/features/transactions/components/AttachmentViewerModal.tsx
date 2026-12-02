@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ExternalLink, Image as ImageIcon } from 'lucide-react';
 import { TransactionAttachment } from '../types/transaction.types';
 import { Button } from '../../../components/ui/Button';
+import { resolveAttachmentUrl } from '../../../lib/utils';
 
 interface AttachmentViewerModalProps {
   isOpen: boolean;
@@ -16,17 +17,7 @@ export const AttachmentViewerModal: React.FC<AttachmentViewerModalProps> = ({
 }) => {
   if (!isOpen || !attachment) return null;
 
-  // Resolve URL: if relative local URL like /uploads/..., resolve against backend API URL if needed
-  const getFullUrl = (url: string) => {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      return url;
-    }
-    const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
-    const serverRoot = apiBase.replace(/\/api\/?$/, '');
-    return `${serverRoot}${url.startsWith('/') ? '' : '/'}${url}`;
-  };
-
-  const resolvedUrl = getFullUrl(attachment.url);
+  const resolvedUrl = resolveAttachmentUrl(attachment.url);
 
   const formatFileSize = (bytes: number) => {
     if (bytes < 1024) return `${bytes} B`;

@@ -82,6 +82,7 @@ export class TransactionService {
         transactionDate: new Date(data.transactionDate),
         description: data.description.trim(),
         paymentSource: resolvedPaymentSource,
+        paymentMethod: data.paymentMethod || undefined,
         partner: data.partner && data.partner.trim() !== '' ? data.partner : undefined,
         relatedEvent: data.relatedEvent && data.relatedEvent.trim() !== '' ? data.relatedEvent : undefined,
         attachments: uploadedAttachments,
@@ -258,6 +259,10 @@ export class TransactionService {
 
     if (data.paymentSource !== undefined) {
       transaction.paymentSource = data.paymentSource;
+    }
+
+    if (data.paymentMethod !== undefined) {
+      transaction.paymentMethod = data.paymentMethod || undefined;
     }
 
     if (data.partner !== undefined) {

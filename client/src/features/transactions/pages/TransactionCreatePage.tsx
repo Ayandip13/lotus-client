@@ -9,6 +9,7 @@ export const TransactionCreatePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const typeParam = searchParams.get('type');
   const eventIdParam = searchParams.get('eventId');
+  const advanceParam = searchParams.get('advance');
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -26,6 +27,7 @@ export const TransactionCreatePage: React.FC = () => {
   const initialData = {
     transactionType: initialType,
     relatedEvent: eventIdParam || '',
+    description: advanceParam === '1' ? 'Advance Payment' : '',
   };
 
   const handleSubmit = async (formData: FormData) => {

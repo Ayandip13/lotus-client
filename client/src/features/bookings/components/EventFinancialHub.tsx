@@ -79,10 +79,10 @@ export const EventFinancialHub: React.FC<EventFinancialHubProps> = ({ eventId })
             size="sm"
             variant="outline"
             className="text-xs border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-            onClick={() => navigate(`/transactions/new?type=INCOME&eventId=${eventId}`)}
+            onClick={() => navigate(`/transactions/new?type=INCOME&eventId=${eventId}&advance=1`)}
           >
             <ArrowDownRight className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-            + Record Income
+            + Advance / Income
           </Button>
           <Button
             size="sm"

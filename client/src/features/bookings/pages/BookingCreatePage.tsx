@@ -4,6 +4,7 @@ import { BookingFormData } from '../types/booking.types';
 import { BookingForm } from '../components/BookingForm';
 import { Alert } from '../../../components/ui/Alert';
 import { useCreateBooking } from '../hooks/useBookings';
+import { useCreateTransaction } from '../../transactions/hooks/useTransactions';
 
 export const BookingCreatePage: React.FC = () => {
   const navigate = useNavigate();
@@ -11,11 +12,29 @@ export const BookingCreatePage: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const createMutation = useCreateBooking();
+  const createTransactionMutation = useCreateTransaction();
 
   const handleSubmit = async (data: BookingFormData) => {
     try {
       setErrorMessage(null);
-      const newBooking = await createMutation.mutateAsync(data);
+      const { advanceAmount, advancePaymentMethod, advanceNotes, ...bookingPayload } = data;
+      const newBooking = await createMutation.mutateAsync(bookingPayload);
+
+      if (advanceAmount && advanceAmount > 0) {
+        const formData = new FormData();
+        formData.append('transactionType', 'BUSINESS_INCOME');
+        formData.append('amount', advanceAmount.toString());
+        formData.append('transactionDate', new Date().toISOString());
+        formData.append(
+          'description',
+          advanceNotes?.trim() || `Advance Payment - ${newBooking.title || 'Catering Event'}`
+        );
+        formData.append('paymentSource', 'COMMON_BUSINESS');
+        formData.append('paymentMethod', advancePaymentMethod || 'CASH');
+        formData.append('relatedEvent', newBooking._id);
+        await createTransactionMutation.mutateAsync(formData);
+      }
+
       setSuccessMessage('Booking record created successfully!');
 
       setTimeout(() => {
@@ -55,7 +74,7 @@ export const BookingCreatePage: React.FC = () => {
       {/* Reusable Form Component */}
       <BookingForm
         onSubmit={handleSubmit}
-        isSubmitting={createMutation.isPending}
+        isSubmitting={createMutation.isPending || createTransactionMutation.isPending}
         submitLabel="Create Booking Record"
         cancelHref="/bookings"
       />

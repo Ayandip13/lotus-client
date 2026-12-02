@@ -25,6 +25,7 @@ export const createTransactionSchema = z
       .enum(['COMMON_BUSINESS', 'PARTNER_PERSONAL'])
       .optional()
       .default('COMMON_BUSINESS'),
+    paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE']).optional(),
     partner: z
       .string()
       .regex(objectIdRegex, 'Invalid partner ID format')
@@ -76,6 +77,7 @@ export const updateTransactionSchema = z
       .max(1000, 'Description must not exceed 1000 characters')
       .optional(),
     paymentSource: z.enum(['COMMON_BUSINESS', 'PARTNER_PERSONAL']).optional(),
+    paymentMethod: z.enum(['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE']).optional(),
     partner: z
       .string()
       .regex(objectIdRegex, 'Invalid partner ID format')

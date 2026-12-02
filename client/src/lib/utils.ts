@@ -17,3 +17,17 @@ export function isPastDate(date: Date | string): boolean {
   startOfToday.setHours(0, 0, 0, 0);
   return targetTime < startOfToday.getTime();
 }
+
+/**
+ * Resolves a relative /uploads/... attachment URL against the backend server root
+ * when VITE_API_BASE_URL points to an external host (e.g. Render).
+ */
+export function resolveAttachmentUrl(url: string): string {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+    return url;
+  }
+  const apiBase = import.meta.env.VITE_API_BASE_URL || '/api';
+  const serverRoot = apiBase.replace(/\/api\/?$/, '');
+  return `${serverRoot}${url.startsWith('/') ? '' : '/'}${url}`;
+}

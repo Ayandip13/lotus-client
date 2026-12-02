@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Clock,
   History,
+  X,
 } from 'lucide-react';
 import { bookingService } from '../services/bookingService';
 import { BookingEvent } from '../types/booking.types';
@@ -26,6 +27,8 @@ export const BookingListPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'UPCOMING' | 'PAST' | 'ALL'>('UPCOMING');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [page, setPage] = useState(1);
   const [deletingBooking, setDeletingBooking] = useState<BookingEvent | null>(null);
 
@@ -97,12 +100,27 @@ export const BookingListPage: React.FC = () => {
     return { upcomingBookings: upcoming, pastBookings: past };
   }, [allBookings, today]);
 
-  // Current list depending on activeTab
+  // Current list depending on activeTab & date range filter
   const displayedBookings = useMemo(() => {
-    if (activeTab === 'UPCOMING') return upcomingBookings;
-    if (activeTab === 'PAST') return pastBookings;
-    return allBookings;
-  }, [activeTab, upcomingBookings, pastBookings, allBookings]);
+    const baseList =
+      activeTab === 'UPCOMING'
+        ? upcomingBookings
+        : activeTab === 'PAST'
+        ? pastBookings
+        : allBookings;
+
+    if (!startDate && !endDate) return baseList;
+
+    const startMs = startDate ? new Date(`${startDate}T00:00:00`).getTime() : null;
+    const endMs = endDate ? new Date(`${endDate}T23:59:59.999`).getTime() : null;
+
+    return baseList.filter((b) => {
+      const evMs = new Date(b.eventDate).getTime();
+      if (startMs !== null && evMs < startMs) return false;
+      if (endMs !== null && evMs > endMs) return false;
+      return true;
+    });
+  }, [activeTab, upcomingBookings, pastBookings, allBookings, startDate, endDate]);
 
   return (
     <div className="space-y-5">
@@ -190,6 +208,47 @@ export const BookingListPage: React.FC = () => {
         </div>
       </div>
 
+      {/* 2b. Date Range Filter Bar */}
+      <div className="bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+          <div className="flex items-center gap-1.5 text-slate-600 font-semibold shrink-0">
+            <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Filter by Date:</span>
+          </div>
+          <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              aria-label="From date"
+              className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none"
+            />
+            <span className="text-slate-400">to</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              aria-label="To date"
+              className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 focus:border-emerald-600 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {(startDate || endDate) && (
+          <button
+            type="button"
+            onClick={() => {
+              setStartDate('');
+              setEndDate('');
+            }}
+            className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold text-xs shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Clear Dates</span>
+          </button>
+        )}
+      </div>
+
       {/* 3. Error Banner */}
       {isError && (
         <Alert variant="error" title="Failed to Load Bookings">
@@ -232,7 +291,7 @@ export const BookingListPage: React.FC = () => {
             <div className="pt-2">
               <Link to="/bookings/new">
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold" leftIcon={<Plus className="w-4 h-4" />}>
-                  + Create Event
+                  Create Event
                 </Button>
               </Link>
             </div>

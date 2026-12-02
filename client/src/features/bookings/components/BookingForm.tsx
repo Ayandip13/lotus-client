@@ -12,6 +12,7 @@ import {
   Save,
   ArrowLeft,
   CheckCircle2,
+  IndianRupee,
 } from 'lucide-react';
 import { bookingFormSchema, BookingFormSchema } from '../schemas/booking.schema';
 import { BookingFormData } from '../types/booking.types';
@@ -35,6 +36,12 @@ export const BookingForm: React.FC<BookingFormProps> = ({
   submitLabel,
   cancelHref,
 }) => {
+  const isEditMode = Boolean(initialData);
+  const [advanceAmount, setAdvanceAmount] = React.useState<string>('');
+  const [advancePaymentMethod, setAdvancePaymentMethod] = React.useState<
+    'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE'
+  >('CASH');
+  const [advanceNotes, setAdvanceNotes] = React.useState<string>('');
   // Format initial date to YYYY-MM-DD for standard date input if given as ISO
   const formattedDate = initialData?.eventDate
     ? new Date(initialData.eventDate).toISOString().split('T')[0]
@@ -63,12 +70,21 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       ? new Date(values.eventDate).toISOString()
       : new Date().toISOString();
 
+    const parsedAdvance = parseFloat(advanceAmount);
+
     await onSubmit({
       ...values,
       title: values.title || '',
       eventDate: isoDate,
       guestName: values.guestName || '',
       guestPhone: values.guestPhone || '',
+      ...( !isEditMode && !Number.isNaN(parsedAdvance) && parsedAdvance > 0
+        ? {
+            advanceAmount: parsedAdvance,
+            advancePaymentMethod,
+            advanceNotes: advanceNotes.trim() || undefined,
+          }
+        : {}),
     });
   };
 
@@ -173,6 +189,64 @@ export const BookingForm: React.FC<BookingFormProps> = ({
           </div>
         </CardContent>
       </Card>
+
+      {/* 3. Advance Payment (Optional, Create Mode) */}
+      {!isEditMode && (
+        <Card className="border-emerald-200/80 shadow-xs rounded-2xl bg-emerald-50/20">
+          <CardHeader className="pb-3 border-b border-emerald-100">
+            <div className="flex items-center gap-2 text-slate-900 font-bold text-sm">
+              <IndianRupee className="w-4 h-4 text-emerald-600" />
+              <CardTitle className="text-base font-bold">Advance Payment (Optional)</CardTitle>
+            </div>
+            <CardDescription className="text-xs text-slate-500">
+              Record any booking advance received now — it will automatically appear in Income &amp; Expenses and Event Financials
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-3.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <Input
+                label="Advance Amount (₹)"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="e.g. 10000"
+                value={advanceAmount}
+                onChange={(e) => setAdvanceAmount(e.target.value)}
+                leftIcon={<IndianRupee className="w-4 h-4 text-emerald-600" />}
+              />
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Payment Method
+                </label>
+                <select
+                  value={advancePaymentMethod}
+                  onChange={(e) =>
+                    setAdvancePaymentMethod(
+                      e.target.value as 'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE'
+                    )
+                  }
+                  className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
+                >
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI / QR</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CHEQUE">Cheque</option>
+                </select>
+              </div>
+            </div>
+
+            {parseFloat(advanceAmount) > 0 && (
+              <Input
+                label="Advance Note (Optional)"
+                placeholder="e.g. Booking token advance received from client"
+                value={advanceNotes}
+                onChange={(e) => setAdvanceNotes(e.target.value)}
+              />
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Action Triggers */}
       <div className="flex items-center justify-between pt-2">

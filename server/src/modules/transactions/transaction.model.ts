@@ -4,6 +4,7 @@ import { IEvent } from '../events/event.model';
 
 export type TransactionType = 'BUSINESS_INCOME' | 'PARTNER_CONTRIBUTION' | 'BUSINESS_EXPENSE';
 export type PaymentSource = 'COMMON_BUSINESS' | 'PARTNER_PERSONAL';
+export type TransactionPaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'UPI' | 'CHEQUE';
 
 export interface ITransactionAttachment {
   url: string;
@@ -22,6 +23,7 @@ export interface ITransaction extends Document {
   transactionDate: Date;
   description: string;
   paymentSource: PaymentSource;
+  paymentMethod?: TransactionPaymentMethod;
   partner?: Types.ObjectId | IPartner; // Contributing or paying partner
   relatedEvent?: Types.ObjectId | IEvent; // Linked catering assignment
   relatedInvoice?: Types.ObjectId; // Optional link to customer invoice
@@ -117,6 +119,14 @@ const transactionSchema = new Schema<ITransaction>(
       default: 'COMMON_BUSINESS',
       required: true,
       index: true,
+    },
+    paymentMethod: {
+      type: String,
+      enum: {
+        values: ['CASH', 'BANK_TRANSFER', 'UPI', 'CHEQUE'],
+        message: '{VALUE} is not a valid payment method',
+      },
+      default: undefined,
     },
     partner: {
       type: Schema.Types.ObjectId,
