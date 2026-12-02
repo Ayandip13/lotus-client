@@ -124,12 +124,18 @@ export const BookingDetailsPage: React.FC = () => {
             {booking.title}
           </h1>
           <div className="flex flex-wrap items-center gap-2 mt-2">
-            <Badge variant="neutral" className="gap-1 py-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+            <Badge variant="success" className="gap-1.5 py-1 px-2.5 text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              <Calendar className="w-3.5 h-3.5 text-emerald-600" />
               <span>{formatDate(booking.eventDate)}</span>
             </Badge>
-            <Badge variant="success" className="gap-1 py-1">
-              <ShieldCheck className="w-3.5 h-3.5" />
+            {booking.guestAddress && (
+              <Badge variant="warning" className="gap-1.5 py-1 px-2.5 text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+                <MapPin className="w-3.5 h-3.5 text-amber-600" />
+                <span>{booking.guestAddress}</span>
+              </Badge>
+            )}
+            <Badge variant="neutral" className="gap-1 py-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
               <span>Logged by {booking.createdByPartner?.name || 'Partner'}</span>
             </Badge>
           </div>

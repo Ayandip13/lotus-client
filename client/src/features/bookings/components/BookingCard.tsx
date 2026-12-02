@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Calendar, Phone, Mail, User, ShieldCheck, Eye, Edit3, Trash2 } from 'lucide-react';
+import { Calendar, Phone, Mail, User, ShieldCheck, Eye, Edit3, Trash2, MapPin } from 'lucide-react';
 import { BookingEvent } from '../types/booking.types';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
@@ -42,10 +42,18 @@ export const BookingCard: React.FC<BookingCardProps> = ({ booking, onDeleteClick
           </Badge>
         </div>
 
-        {/* Date */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-600 font-medium">
-          <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span>{formatDate(booking.eventDate)}</span>
+        {/* Highlighted Date & Venue */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/90 text-emerald-800 text-xs font-bold">
+            <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>{formatDate(booking.eventDate)}</span>
+          </span>
+          {booking.guestAddress && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-semibold max-w-full">
+              <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+              <span className="truncate">{booking.guestAddress}</span>
+            </span>
+          )}
         </div>
 
         {/* Details preview */}

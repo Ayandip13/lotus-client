@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Edit3, Trash2, Calendar, Phone, Mail, User, ShieldCheck } from 'lucide-react';
+import { Eye, Edit3, Trash2, Calendar, Phone, Mail, User, ShieldCheck, MapPin } from 'lucide-react';
 import { BookingEvent } from '../types/booking.types';
 import {
   Table,
@@ -36,9 +36,9 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onDeleteCl
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="w-[30%]">Event / Booking</TableHead>
-          <TableHead className="w-[18%]">Event Date</TableHead>
-          <TableHead className="w-[27%]">Guest & Contact</TableHead>
+          <TableHead className="w-[26%]">Event / Booking</TableHead>
+          <TableHead className="w-[24%]">Date & Venue</TableHead>
+          <TableHead className="w-[25%]">Guest & Contact</TableHead>
           <TableHead className="w-[13%]">Created By</TableHead>
           <TableHead className="w-[12%] text-right">Actions</TableHead>
         </TableRow>
@@ -66,11 +66,27 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, onDeleteCl
                 </div>
               </TableCell>
 
-              {/* 2. Event Date */}
+              {/* 2. Event Date & Venue (Highlighted) */}
               <TableCell>
-                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>{formatDate(booking.eventDate)}</span>
+                <div className="flex flex-col items-start gap-1.5">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/90 text-emerald-800 text-xs font-bold">
+                    <Calendar className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>{formatDate(booking.eventDate)}</span>
+                  </span>
+                  {booking.guestAddress ? (
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200/90 text-amber-900 text-xs font-semibold max-w-[230px]"
+                      title={booking.guestAddress}
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span className="truncate">{booking.guestAddress}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 pl-1">
+                      <MapPin className="w-3 h-3 shrink-0" />
+                      <span>Venue not added</span>
+                    </span>
+                  )}
                 </div>
               </TableCell>
 
