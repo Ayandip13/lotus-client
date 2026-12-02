@@ -39,6 +39,7 @@ export interface IBusinessSnapshot {
   phone?: string;
   email?: string;
   gstin?: string;
+  fssaiNumber?: string;
   pan?: string;
   bankName?: string;
   bankAccountNumber?: string;
@@ -230,6 +231,7 @@ const invoiceSchema = new Schema<IInvoice>(
       phone: { type: String, default: '+91 98300 12345' },
       email: { type: String, default: 'contact@lotuscaterer.internal' },
       gstin: { type: String, default: '19AAACL1234F1Z5' },
+      fssaiNumber: { type: String, trim: true, default: undefined },
       pan: { type: String, default: 'AAACL1234F' },
       bankName: { type: String, default: 'State Bank of India' },
       bankAccountNumber: { type: String, default: '389201948201' },

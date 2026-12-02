@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import { User, IUser } from './user.model';
 import { Partner, IPartner } from '../partners/partner.model';
 import { LoginInput } from './auth.schemas';
-import { UnauthorizedError, ForbiddenError, NotFoundError } from '../../utils/appError';
+import { BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError } from '../../utils/appError';
 import { env } from '../../config/env';
 import { AuthenticatedUserPayload } from '../../types/express';
 
@@ -123,16 +123,38 @@ export class AuthService {
   }
 
   /**
-   * Updates the profile (phone and optional email) of the currently authenticated partner.
-   * STRICT SECURITY: Only updates the partner attached to the caller's own session.
+   * Updates the profile (phone, optional email, and optional password) of the currently authenticated partner.
+   * STRICT SECURITY: Only updates the partner and user attached to the caller's own session.
    */
   async updatePartnerProfile(
     userId: string,
-    input: { phone: string; email?: string }
+    input: { phone?: string; email?: string; currentPassword?: string; newPassword?: string }
   ): Promise<IPartner> {
-    const { partner } = await this.getCurrentPartner(userId);
+    const user = await User.findById(userId).select('+passwordHash');
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedError('User session is invalid or inactive');
+    }
 
-    partner.phone = input.phone;
+    const partner = await Partner.findById(user.partner);
+    if (!partner || partner.status !== 'ACTIVE') {
+      throw new UnauthorizedError('Partner account is invalid or inactive');
+    }
+
+    if (input.newPassword) {
+      if (!input.currentPassword) {
+        throw new BadRequestError('Current password is required to change password');
+      }
+      const isMatch = await user.comparePassword(input.currentPassword);
+      if (!isMatch) {
+        throw new BadRequestError('Current password is incorrect');
+      }
+      user.passwordHash = await User.hashPassword(input.newPassword);
+      await user.save();
+    }
+
+    if (input.phone !== undefined) {
+      partner.phone = input.phone;
+    }
     if (input.email !== undefined) {
       partner.email = input.email || undefined;
     }

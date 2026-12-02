@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api';
 import { ApiResponse } from '../../../types';
-import { LoginCredentials, AuthSessionData, User, Partner } from '../types/auth.types';
+import { LoginCredentials, AuthSessionData, User, Partner, UpdatePartnerProfilePayload } from '../types/auth.types';
 
 export const loginPartner = async (credentials: LoginCredentials): Promise<AuthSessionData> => {
   const response = await apiClient.post<ApiResponse<AuthSessionData>>('/auth/login', credentials);
@@ -26,7 +26,7 @@ export const fetchCurrentSession = async (): Promise<{ user: User; partner: Part
   return response.data.data;
 };
 
-export const updateCurrentPartnerProfile = async (data: { phone: string; email?: string }): Promise<Partner> => {
+export const updateCurrentPartnerProfile = async (data: UpdatePartnerProfilePayload): Promise<Partner> => {
   const response = await apiClient.patch<ApiResponse<Partner>>('/auth/me', data);
   if (!response.data.data) {
     throw new Error('Failed to update partner profile');

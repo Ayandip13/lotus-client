@@ -37,6 +37,7 @@ export interface BusinessSnapshot {
   phone?: string;
   email?: string;
   gstin?: string;
+  fssaiNumber?: string;
   pan?: string;
   bankName?: string;
   bankAccountNumber?: string;

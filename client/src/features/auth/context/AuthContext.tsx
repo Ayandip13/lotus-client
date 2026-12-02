@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { User, Partner, LoginCredentials, AuthContextType } from '../types/auth.types';
+import { User, Partner, LoginCredentials, AuthContextType, UpdatePartnerProfilePayload } from '../types/auth.types';
 import { loginPartner, logoutPartner, fetchCurrentSession, updateCurrentPartnerProfile } from '../services/auth.service';
 import { queryKeys } from '../../../lib/queryKeys';
 
@@ -85,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Update authenticated partner profile
-  const updatePartnerProfile = async (data: { phone: string; email?: string }): Promise<Partner> => {
+  const updatePartnerProfile = async (data: UpdatePartnerProfilePayload): Promise<Partner> => {
     const updated = await updateCurrentPartnerProfile(data);
     setPartner(updated);
     if (user) {

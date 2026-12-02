@@ -60,6 +60,8 @@ export const updateMe = async (req: Request, res: Response, next: NextFunction):
     const updatedPartner = await authService.updatePartnerProfile(req.user.userId, {
       phone: req.body.phone,
       email: req.body.email,
+      currentPassword: req.body.currentPassword,
+      newPassword: req.body.newPassword,
     });
 
     const payload = {

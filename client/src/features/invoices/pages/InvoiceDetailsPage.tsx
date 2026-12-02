@@ -237,6 +237,11 @@ export const InvoiceDetailsPage: React.FC = () => {
                 GSTIN: {invoice.businessDetails.gstin}
               </p>
             )}
+            {invoice.businessDetails?.fssaiNumber && (
+              <p className="text-xs font-semibold text-slate-700 mt-0.5">
+                FSSAI No: {invoice.businessDetails.fssaiNumber}
+              </p>
+            )}
           </div>
 
           <div className="text-left sm:text-right">

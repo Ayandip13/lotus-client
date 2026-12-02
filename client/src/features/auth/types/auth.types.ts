@@ -24,6 +24,13 @@ export interface AuthSessionData {
   partner: Partner;
 }
 
+export interface UpdatePartnerProfilePayload {
+  phone?: string;
+  email?: string;
+  currentPassword?: string;
+  newPassword?: string;
+}
+
 export interface AuthContextType {
   user: User | null;
   partner: Partner | null;
@@ -32,5 +39,5 @@ export interface AuthContextType {
   isLoading: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   logout: () => void;
-  updatePartnerProfile: (data: { phone: string; email?: string }) => Promise<Partner>;
+  updatePartnerProfile: (data: UpdatePartnerProfilePayload) => Promise<Partner>;
 }

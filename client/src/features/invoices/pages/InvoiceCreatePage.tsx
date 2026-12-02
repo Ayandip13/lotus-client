@@ -62,6 +62,7 @@ export const InvoiceCreatePage: React.FC = () => {
   const [businessAddress, setBusinessAddress] = useState('Kolkata, West Bengal');
   const [businessPhone, setBusinessPhone] = useState('+91 98300 00000');
   const [businessGstin, setBusinessGstin] = useState('');
+  const [businessFssai, setBusinessFssai] = useState('');
 
   // Items (default to 1 catering line item)
   const [items, setItems] = useState<LineItemForm[]>([
@@ -101,6 +102,7 @@ export const InvoiceCreatePage: React.FC = () => {
         if (existingInvoice.businessDetails.address) setBusinessAddress(existingInvoice.businessDetails.address);
         if (existingInvoice.businessDetails.phone) setBusinessPhone(existingInvoice.businessDetails.phone);
         if (existingInvoice.businessDetails.gstin) setBusinessGstin(existingInvoice.businessDetails.gstin);
+        if (existingInvoice.businessDetails.fssaiNumber) setBusinessFssai(existingInvoice.businessDetails.fssaiNumber);
       }
 
       if (existingInvoice.items && existingInvoice.items.length > 0) {
@@ -234,6 +236,7 @@ export const InvoiceCreatePage: React.FC = () => {
               address: businessAddress.trim(),
               phone: businessPhone.trim(),
               gstin: businessGstin.trim() || undefined,
+              fssaiNumber: businessFssai.trim() || undefined,
             },
             notes: notes.trim() || undefined,
           },
@@ -260,13 +263,18 @@ export const InvoiceCreatePage: React.FC = () => {
           address: businessAddress.trim(),
           phone: businessPhone.trim(),
           gstin: businessGstin.trim() || undefined,
+          fssaiNumber: businessFssai.trim() || undefined,
         },
         notes: notes.trim() || undefined,
       });
 
       navigate(`/invoices/${created._id}`);
     } catch (err: any) {
-      setError(err.message || 'Failed to generate invoice');
+      const detailMsg = Array.isArray(err?.details) && err.details.length > 0
+        ? `: ${err.details.map((d: any) => d.message).join(', ')}`
+        : '';
+      setError(`${err.message || 'Failed to generate invoice'}${detailMsg}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -589,17 +597,15 @@ export const InvoiceCreatePage: React.FC = () => {
                     {invoiceType === 'GST' && (
                       <div className="md:col-span-1">
                         <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">GST %</label>
-                        <select
+                        <Input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          max="100"
                           value={item.gstRate}
-                          onChange={(e) => updateItem(idx, 'gstRate', parseFloat(e.target.value) || 0)}
-                          className="w-full h-10 px-1 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
-                        >
-                          <option value="0">0%</option>
-                          <option value="5">5%</option>
-                          <option value="12">12%</option>
-                          <option value="18">18%</option>
-                          <option value="28">28%</option>
-                        </select>
+                          onChange={(e) => updateItem(idx, 'gstRate', Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))}
+                          placeholder="e.g. 5"
+                        />
                       </div>
                     )}
 
@@ -629,14 +635,53 @@ export const InvoiceCreatePage: React.FC = () => {
           {/* Summary & Actions */}
           <div className="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Terms</label>
-                <Textarea
-                  rows={2}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Payment terms, advance received notes, etc."
-                />
+              <div className="space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Terms</label>
+                  <Textarea
+                    rows={2}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Payment terms, advance received notes, etc."
+                  />
+                </div>
+
+                <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2.5 text-xs">
+                  <span className="font-bold uppercase tracking-wider text-slate-500 block text-[11px]">
+                    Business &amp; FSSAI Details (Optional)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      placeholder="Business Name"
+                    />
+                    <Input
+                      value={businessPhone}
+                      onChange={(e) => setBusinessPhone(e.target.value)}
+                      placeholder="Business Phone"
+                    />
+                  </div>
+                  <Input
+                    value={businessAddress}
+                    onChange={(e) => setBusinessAddress(e.target.value)}
+                    placeholder="Business Address"
+                  />
+                  <div className={`grid gap-2 ${invoiceType === 'GST' ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    <Input
+                      value={businessFssai}
+                      onChange={(e) => setBusinessFssai(e.target.value)}
+                      placeholder="FSSAI No. (e.g. 12824019000123)"
+                    />
+                    {invoiceType === 'GST' && (
+                      <Input
+                        value={businessGstin}
+                        onChange={(e) => setBusinessGstin(e.target.value.toUpperCase())}
+                        placeholder="Business GSTIN"
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="bg-slate-50/70 p-4 rounded-xl border border-slate-200 space-y-2 text-xs">
@@ -720,6 +765,9 @@ export const InvoiceCreatePage: React.FC = () => {
                 {businessPhone && <p className="text-xs text-slate-500 mt-1">Phone: {businessPhone}</p>}
                 {invoiceType === 'GST' && businessGstin && (
                   <p className="text-xs font-semibold text-slate-700 mt-1">GSTIN: {businessGstin}</p>
+                )}
+                {businessFssai && (
+                  <p className="text-xs font-semibold text-slate-700 mt-0.5">FSSAI No: {businessFssai}</p>
                 )}
               </div>
 

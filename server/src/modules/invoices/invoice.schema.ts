@@ -16,6 +16,7 @@ export const businessDetailsSchema = z.object({
   phone: z.string().trim().optional(),
   email: z.string().trim().email('Invalid email address').optional().or(z.literal('')),
   gstin: z.string().trim().optional().or(z.literal('')),
+  fssaiNumber: z.string().trim().optional().or(z.literal('')),
   pan: z.string().trim().optional().or(z.literal('')),
   bankName: z.string().trim().optional().or(z.literal('')),
   bankAccountNumber: z.string().trim().optional().or(z.literal('')),

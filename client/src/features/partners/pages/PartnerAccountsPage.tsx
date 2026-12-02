@@ -10,6 +10,7 @@ import {
   RefreshCw,
   Eye,
   Plus,
+  Edit3,
 } from 'lucide-react';
 import { Transaction, TransactionAttachment } from '../../transactions/types/transaction.types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
@@ -21,11 +22,15 @@ import { formatINR, formatDate } from '../../transactions/components/Transaction
 import { TransactionDetailsModal } from '../../transactions/components/TransactionDetailsModal';
 import { AttachmentViewerModal } from '../../transactions/components/AttachmentViewerModal';
 import { usePartnerSummaries, usePartnerDetails } from '../../accounts/hooks/useAccounts';
+import { useAuth } from '../../auth/context/AuthContext';
+import { EditMyProfileModal } from '../components/EditMyProfileModal';
 
 export const PartnerAccountsPage: React.FC = () => {
+  const { partner: currentPartner } = useAuth();
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
   const [inspectTx, setInspectTx] = useState<Transaction | null>(null);
   const [inspectAttachment, setInspectAttachment] = useState<TransactionAttachment | null>(null);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
 
   // 1. Fetch all 3 partners' financial summaries using centralized hook
   const {
@@ -116,6 +121,7 @@ export const PartnerAccountsPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {partnerSummaries.map((partner) => {
             const isSelected = partner.partnerId === selectedPartnerId;
+            const isCurrentPartner = partner.partnerId === currentPartner?.id;
             return (
               <div
                 key={partner.partnerId}
@@ -136,17 +142,40 @@ export const PartnerAccountsPage: React.FC = () => {
                       {partner.partnerName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
-                      <h3 className="font-bold text-slate-900 text-sm">{partner.partnerName}</h3>
+                      <div className="flex items-center gap-1.5">
+                        <h3 className="font-bold text-slate-900 text-sm">{partner.partnerName}</h3>
+                        {isCurrentPartner && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                            You
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-slate-500">
                         {partner.partnerPhone || 'Equal Partner'}
                       </p>
                     </div>
                   </div>
-                  {isSelected && (
-                    <Badge variant="default" className="text-[10px]">
-                      Selected
-                    </Badge>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {isCurrentPartner && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsEditProfileOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition"
+                        title="Edit your own phone number or password"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                    )}
+                    {isSelected && (
+                      <Badge variant="default" className="text-[10px]">
+                        Selected
+                      </Badge>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
@@ -322,6 +351,11 @@ export const PartnerAccountsPage: React.FC = () => {
         attachment={inspectAttachment}
         isOpen={Boolean(inspectAttachment)}
         onClose={() => setInspectAttachment(null)}
+      />
+
+      <EditMyProfileModal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
       />
     </div>
   );
