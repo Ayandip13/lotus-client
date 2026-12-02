@@ -192,6 +192,13 @@ export const InvoiceCreatePage: React.FC = () => {
     if (e) e.preventDefault();
     setError(null);
 
+    if (invoiceType === 'GST' && !customerGstin.trim()) {
+      setError('GST number (Customer GSTIN) is mandatory when GST Tax Invoice is selected.');
+      setViewMode('form');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     // Clean customer values with graceful fallbacks
     const fallbackCustomerName = customerName.trim() || (selectedEventObj?.clientName ? selectedEventObj.clientName : 'Customer');
     const cleanCustomerPhone = customerPhone.replace(/\D/g, '') || (selectedEventObj?.clientPhone ? selectedEventObj.clientPhone.replace(/\D/g, '') : '');
@@ -351,7 +358,7 @@ export const InvoiceCreatePage: React.FC = () => {
                   <Receipt className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-bold text-slate-900 text-sm">Non-GST Bill (Simple)</p>
+                  <p className="font-bold text-slate-900 text-sm">Estimated</p>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Standard catering bill without tax components.
                   </p>
@@ -499,11 +506,14 @@ export const InvoiceCreatePage: React.FC = () => {
 
               {invoiceType === 'GST' && (
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Customer GSTIN</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Customer GSTIN <span className="text-rose-500">*</span>
+                  </label>
                   <Input
                     value={customerGstin}
-                    onChange={(e) => setCustomerGstin(e.target.value)}
+                    onChange={(e) => setCustomerGstin(e.target.value.toUpperCase())}
                     placeholder="19XXXXX0000X1Z5"
+                    required
                   />
                 </div>
               )}
@@ -715,7 +725,7 @@ export const InvoiceCreatePage: React.FC = () => {
 
               <div className="text-left sm:text-right">
                 <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-800 text-xs font-bold tracking-wider uppercase rounded-full mb-2">
-                  {invoiceType === 'GST' ? 'Tax Invoice (Preview)' : 'Bill of Supply (Preview)'}
+                  {invoiceType === 'GST' ? 'Tax Invoice (Preview)' : 'Estimated (Preview)'}
                 </span>
                 <p className="text-xs text-slate-500 mt-1">
                   Date: <span className="font-semibold text-slate-700">{invoiceDate}</span>

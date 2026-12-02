@@ -108,7 +108,7 @@ export const InvoiceListPage: React.FC = () => {
       type: 'select',
       options: [
         { label: 'GST Invoice', value: 'GST' },
-        { label: 'Non-GST Invoice', value: 'NON_GST' },
+        { label: 'Estimated', value: 'NON_GST' },
       ],
       placeholder: 'All Types',
     },
@@ -211,7 +211,7 @@ export const InvoiceListPage: React.FC = () => {
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                       {inv.invoiceNumber}
                       <span className="block text-[10px] text-slate-400 font-normal">
-                        {inv.invoiceType}
+                        {inv.invoiceType === 'NON_GST' ? 'Estimated' : inv.invoiceType}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">

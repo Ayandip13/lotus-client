@@ -23,39 +23,49 @@ export const businessDetailsSchema = z.object({
   bankBranch: z.string().trim().optional().or(z.literal('')),
 });
 
-export const createInvoiceSchema = z.object({
-  invoiceType: z.enum(['GST', 'NON_GST']).default('NON_GST'),
-  invoiceDate: z
-    .string()
-    .optional()
-    .or(z.literal(''))
-    .refine((val) => !val || !isNaN(Date.parse(val)), {
-      message: 'Valid invoice date is required',
-    }),
-  dueDate: z
-    .string()
-    .optional()
-    .or(z.literal(''))
-    .refine((val) => !val || !isNaN(Date.parse(val)), {
-      message: 'Invalid due date format',
-    }),
-  customerName: z.string().trim().optional().or(z.literal('')),
-  customerPhone: z.string().trim().optional().or(z.literal('')),
-  customerEmail: z.string().trim().email('Invalid customer email').optional().or(z.literal('')),
-  customerAddress: z.string().trim().optional().or(z.literal('')),
-  customerGstin: z.string().trim().optional().or(z.literal('')),
-  relatedEvent: z
-    .string()
-    .optional()
-    .or(z.literal(''))
-    .refine((val) => !val || objectIdRegex.test(val), {
-      message: 'Invalid event ID format',
-    }),
-  items: z.array(lineItemSchema).min(1, 'At least one line item is required'),
-  discount: z.number().min(0, 'Discount cannot be negative').optional(),
-  isInterState: z.boolean().optional(),
-  businessDetails: businessDetailsSchema.optional(),
+const baseInvoiceSchema = z.object({
+    invoiceType: z.enum(['GST', 'NON_GST']).default('NON_GST'),
+    invoiceDate: z
+      .string()
+      .optional()
+      .or(z.literal(''))
+      .refine((val) => !val || !isNaN(Date.parse(val)), {
+        message: 'Valid invoice date is required',
+      }),
+    dueDate: z
+      .string()
+      .optional()
+      .or(z.literal(''))
+      .refine((val) => !val || !isNaN(Date.parse(val)), {
+        message: 'Invalid due date format',
+      }),
+    customerName: z.string().trim().optional().or(z.literal('')),
+    customerPhone: z.string().trim().optional().or(z.literal('')),
+    customerEmail: z.string().trim().email('Invalid customer email').optional().or(z.literal('')),
+    customerAddress: z.string().trim().optional().or(z.literal('')),
+    customerGstin: z.string().trim().optional().or(z.literal('')),
+    relatedEvent: z
+      .string()
+      .optional()
+      .or(z.literal(''))
+      .refine((val) => !val || objectIdRegex.test(val), {
+        message: 'Invalid event ID format',
+      }),
+    items: z.array(lineItemSchema).min(1, 'At least one line item is required'),
+    discount: z.number().min(0, 'Discount cannot be negative').optional(),
+    isInterState: z.boolean().optional(),
+    businessDetails: businessDetailsSchema.optional(),
   notes: z.string().trim().optional().or(z.literal('')),
+});
+
+export const createInvoiceSchema = baseInvoiceSchema.superRefine((data, ctx) => {
+  if (data.invoiceType === 'GST' && !data.customerGstin?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['customerGstin'],
+      message: 'GST number (Customer GSTIN) is mandatory for GST invoices',
+    });
+  }
 });
 
 export const recordInvoicePaymentSchema = z.object({
@@ -97,7 +107,15 @@ export const queryInvoicesSchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
-export const updateInvoiceSchema = createInvoiceSchema.partial();
+export const updateInvoiceSchema = baseInvoiceSchema.partial().superRefine((data, ctx) => {
+  if (data.invoiceType === 'GST' && !data.customerGstin?.trim()) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['customerGstin'],
+      message: 'GST number (Customer GSTIN) is mandatory for GST invoices',
+    });
+  }
+});
 
 export type CreateInvoiceInput = z.infer<typeof createInvoiceSchema>;
 export type UpdateInvoiceInput = z.infer<typeof updateInvoiceSchema>;

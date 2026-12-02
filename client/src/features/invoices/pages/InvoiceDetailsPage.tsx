@@ -241,7 +241,7 @@ export const InvoiceDetailsPage: React.FC = () => {
 
           <div className="text-left sm:text-right">
             <span className="inline-block px-3 py-1 bg-slate-100 text-slate-800 text-xs font-bold tracking-wider uppercase rounded-full mb-2">
-              {invoice.invoiceType === 'GST' ? 'Tax Invoice' : 'Bill of Supply'}
+              {invoice.invoiceType === 'GST' ? 'Tax Invoice' : 'Estimated'}
             </span>
             <p className="text-2xl font-black text-slate-900">#{invoice.invoiceNumber}</p>
             <p className="text-xs text-slate-500 mt-1">

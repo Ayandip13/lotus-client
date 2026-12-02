@@ -28,7 +28,7 @@ const navItems = [
     name: 'Invoice & Billing',
     href: '/invoices',
     icon: FileText,
-    description: 'Bills, GST/Non-GST & PDFs',
+    description: 'Bills, GST/Estimated & PDFs',
   },
   {
     name: 'Income & Expenses',
