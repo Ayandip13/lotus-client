@@ -96,6 +96,7 @@ export interface PartnerFinancialSummary {
   partnerPhone?: string;
   totalContributions: number;
   totalPersonallyPaidExpenses: number;
+  cashInHand?: number;
   transactionCount: number;
 }
 

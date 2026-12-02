@@ -11,12 +11,14 @@ import {
   Edit3,
   Clock,
   ExternalLink,
+  Lock,
 } from 'lucide-react';
 import { Transaction, TransactionAttachment } from '../types/transaction.types';
 import { Button } from '../../../components/ui/Button';
 import { Badge } from '../../../components/ui/Badge';
 import { formatINR, formatDate } from './TransactionTable';
 import { AttachmentViewerModal } from './AttachmentViewerModal';
+import { useAuth } from '../../auth/context/AuthContext';
 
 interface TransactionDetailsModalProps {
   transaction: Transaction | null;
@@ -29,6 +31,7 @@ export const TransactionDetailsModal: React.FC<TransactionDetailsModalProps> = (
   isOpen,
   onClose,
 }) => {
+  const { partner: currentPartner } = useAuth();
   const [selectedAttachment, setSelectedAttachment] = useState<TransactionAttachment | null>(null);
 
   // Prevent background scrolling while modal is open
@@ -249,13 +252,33 @@ export const TransactionDetailsModal: React.FC<TransactionDetailsModalProps> = (
 
           {/* Footer Actions */}
           <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-            <Link
-              to={`/transactions/${transaction._id}/edit`}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Record</span>
-            </Link>
+            {(() => {
+              const ownerPartnerId =
+                typeof transaction.partner === 'string'
+                  ? transaction.partner
+                  : transaction.partner?._id;
+              const ownerPartnerName =
+                typeof transaction.partner === 'object' && transaction.partner?.name
+                  ? transaction.partner.name
+                  : 'another partner';
+              const isRestricted =
+                Boolean(ownerPartnerId) && ownerPartnerId !== currentPartner?.id;
+
+              return isRestricted ? (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 bg-slate-100 border border-slate-200 rounded-lg">
+                  <Lock className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Read-only (owned by {ownerPartnerName})</span>
+                </span>
+              ) : (
+                <Link
+                  to={`/transactions/${transaction._id}/edit`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Record</span>
+                </Link>
+              );
+            })()}
             <Button variant="outline" size="sm" onClick={onClose}>
               Close
             </Button>

@@ -11,6 +11,8 @@ import {
   Eye,
   Plus,
   Edit3,
+  Wallet,
+  Lock,
 } from 'lucide-react';
 import { Transaction, TransactionAttachment } from '../../transactions/types/transaction.types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
@@ -21,7 +23,7 @@ import { Skeleton } from '../../../components/ui/Skeleton';
 import { formatINR, formatDate } from '../../transactions/components/TransactionTable';
 import { TransactionDetailsModal } from '../../transactions/components/TransactionDetailsModal';
 import { AttachmentViewerModal } from '../../transactions/components/AttachmentViewerModal';
-import { usePartnerSummaries, usePartnerDetails } from '../../accounts/hooks/useAccounts';
+import { usePartnerSummaries, usePartnerDetails, useOverallSummary } from '../../accounts/hooks/useAccounts';
 import { useAuth } from '../../auth/context/AuthContext';
 import { EditMyProfileModal } from '../components/EditMyProfileModal';
 
@@ -41,6 +43,10 @@ export const PartnerAccountsPage: React.FC = () => {
     isFetching,
   } = usePartnerSummaries();
 
+  // 1b. Fetch overall business financial summary (for Net Income)
+  const { data: overallSummary, isLoading: isOverallLoading } = useOverallSummary();
+  const businessNetIncome =
+    (overallSummary?.totalBusinessIncome ?? 0) - (overallSummary?.totalBusinessExpenses ?? 0);
   // Set default selected partner once loaded
   React.useEffect(() => {
     if (partnerSummaries.length > 0 && !selectedPartnerId) {
@@ -86,10 +92,66 @@ export const PartnerAccountsPage: React.FC = () => {
         </Link>
       </div>
 
-      {/* 2. Accounting Scope Boundary Notice */}
-      <Alert variant="warning" title="Strict Financial Policy Notice">
-        In accordance with confirmed business rules, individual personal wallet balances, partner-to-partner transfers, and final profit settlements are strictly NOT computed or displayed. Displayed totals represent historical money contributed and business expenses personally covered.
+      {/* 2. Read-Only Transparency Notice */}
+      <Alert variant="warning" title="Exact Partner Balances (Read-Only)">
+        The system automatically calculates each partner's exact cash on hand, total money added, and personal expenses using verified records. Everyone can view all three partners' balances, but no one can edit another partner's account or contributions.
       </Alert>
+
+      {/* 2b. Business Net Income Overview */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="bg-emerald-50/70 border border-emerald-200/80 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
+              Total Business Income
+            </span>
+            {isOverallLoading ? (
+              <Skeleton className="h-6 w-28 mt-1" />
+            ) : (
+              <p className="text-lg font-extrabold font-mono text-emerald-700 mt-0.5">
+                + {formatINR(overallSummary?.totalBusinessIncome ?? 0)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-rose-50/70 border border-rose-200/80 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800 block">
+              Total Business Expenses
+            </span>
+            {isOverallLoading ? (
+              <Skeleton className="h-6 w-28 mt-1" />
+            ) : (
+              <p className="text-lg font-extrabold font-mono text-rose-600 mt-0.5">
+                - {formatINR(overallSummary?.totalBusinessExpenses ?? 0)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between shadow-sm">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
+              Business Net Income
+            </span>
+            {isOverallLoading ? (
+              <Skeleton className="h-6 w-28 mt-1 bg-slate-700" />
+            ) : (
+              <p
+                className={`text-xl font-black font-mono mt-0.5 ${
+                  businessNetIncome >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                }`}
+              >
+                {businessNetIncome >= 0 ? '+ ' : '- '}
+                {formatINR(Math.abs(businessNetIncome))}
+              </p>
+            )}
+          </div>
+          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg bg-white/10 text-slate-200">
+            Income - Expenses
+          </span>
+        </div>
+      </div>
 
       {/* 3. Partner Cards Overview Grid */}
       {isSummaryLoading ? (
@@ -179,6 +241,21 @@ export const PartnerAccountsPage: React.FC = () => {
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-slate-100 text-xs">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-200/90">
+                    <span className="text-emerald-900 font-semibold flex items-center gap-1.5">
+                      <Wallet className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Cash Held (Exact):</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="font-mono font-extrabold text-emerald-700 text-sm">
+                        {formatINR(partner.cashInHand ?? 0)}
+                      </span>
+                      <span title="Read-only: calculated automatically from ledger">
+                        <Lock className="w-3 h-3 text-emerald-500" />
+                      </span>
+                    </div>
+                  </div>
+
                   <div className="flex items-center justify-between p-2 rounded-lg bg-blue-50/50 border border-blue-100">
                     <span className="text-slate-600 flex items-center gap-1.5">
                       <Landmark className="w-3.5 h-3.5 text-blue-600" />

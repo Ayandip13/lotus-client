@@ -24,6 +24,7 @@ import {
 } from '../../../components/ui/Table';
 import { Badge } from '../../../components/ui/Badge';
 import { isPastDate } from '../../../lib/utils';
+import { useAuth } from '../../auth/context/AuthContext';
 
 interface TransactionTableProps {
   transactions: Transaction[];
@@ -59,6 +60,7 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
   onDeleteClick,
   onAttachmentClick,
 }) => {
+  const { partner: currentPartner } = useAuth();
   const renderTypeBadge = (type: Transaction['transactionType']) => {
     switch (type) {
       case 'BUSINESS_INCOME':
@@ -227,14 +229,26 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                     <span className="sr-only">View</span>
                   </button>
 
-                  <Link
-                    to={`/transactions/${tx._id}/edit`}
-                    className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
-                    title="Edit Transaction"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                    <span className="sr-only">Edit</span>
-                  </Link>
+                  {tx.partner?._id && tx.partner._id !== currentPartner?.id ? (
+                    <button
+                      type="button"
+                      disabled
+                      className="p-1.5 text-slate-300 rounded-md opacity-40 cursor-not-allowed"
+                      title="Only the owning partner can edit this record"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span className="sr-only">Edit disabled</span>
+                    </button>
+                  ) : (
+                    <Link
+                      to={`/transactions/${tx._id}/edit`}
+                      className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"
+                      title="Edit Transaction"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                      <span className="sr-only">Edit</span>
+                    </Link>
+                  )}
 
                   <button
                     onClick={() => onDeleteClick(tx)}

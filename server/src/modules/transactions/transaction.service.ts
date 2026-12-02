@@ -236,6 +236,13 @@ export class TransactionService {
       throw new NotFoundError('Transaction record not found');
     }
 
+    if (
+      transaction.partner &&
+      transaction.partner.toString() !== _partnerId.toString()
+    ) {
+      throw new ForbiddenError('Only the owning partner can edit this partner record');
+    }
+
     if (data.amount !== undefined) {
       transaction.amount = data.amount;
       transaction.amountPaise = Math.round(data.amount * 100);

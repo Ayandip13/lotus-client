@@ -1,6 +1,7 @@
 import mongoose, { Types } from 'mongoose';
 import { Transaction } from '../transactions/transaction.model';
 import { Partner } from '../partners/partner.model';
+import { CashMovement } from '../cashCustody/cashCustody.model';
 
 export interface FinancialSummaryResult {
   totalBusinessIncome: number;
@@ -19,6 +20,7 @@ export interface PartnerFinancialSummary {
   partnerPhone?: string;
   totalContributions: number;
   totalPersonallyPaidExpenses: number;
+  cashInHand: number;
   transactionCount: number;
 }
 
@@ -182,6 +184,35 @@ export class AccountService {
 
       const data = agg[0] || { totalContributionsPaise: 0, totalPersonallyPaidPaise: 0, count: 0 };
 
+      const [incomingCashAgg, outgoingCashAgg] = await Promise.all([
+        CashMovement.aggregate([
+          {
+            $match: {
+              isDeleted: false,
+              toPartner: partnerId,
+              movementType: {
+                $in: ['CASH_INCOME_ASSIGNED', 'PARTNER_HANDOVER', 'BANK_WITHDRAWAL', 'OPENING_BALANCE'],
+              },
+            },
+          },
+          { $group: { _id: null, total: { $sum: '$amountPaise' } } },
+        ]),
+        CashMovement.aggregate([
+          {
+            $match: {
+              isDeleted: false,
+              fromPartner: partnerId,
+              movementType: {
+                $in: ['PARTNER_HANDOVER', 'BANK_DEPOSIT', 'CASH_EXPENSE'],
+              },
+            },
+          },
+          { $group: { _id: null, total: { $sum: '$amountPaise' } } },
+        ]),
+      ]);
+
+      const cashInHandPaise = (incomingCashAgg[0]?.total || 0) - (outgoingCashAgg[0]?.total || 0);
+
       partnerSummaries.push({
         partnerId: partnerId.toString(),
         partnerName: p.name,
@@ -189,6 +220,7 @@ export class AccountService {
         partnerPhone: p.phone,
         totalContributions: (data.totalContributionsPaise || 0) / 100,
         totalPersonallyPaidExpenses: (data.totalPersonallyPaidPaise || 0) / 100,
+        cashInHand: cashInHandPaise / 100,
         transactionCount: data.count || 0,
       });
     }
@@ -215,6 +247,7 @@ export class AccountService {
     })
       .sort({ transactionDate: -1 })
       .populate([
+        { path: 'partner', select: 'name email phone' },
         { path: 'relatedEvent', select: 'title eventDate guestName' },
         { path: 'createdByPartner', select: 'name' },
       ])
