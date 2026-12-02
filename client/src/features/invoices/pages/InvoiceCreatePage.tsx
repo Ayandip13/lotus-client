@@ -16,8 +16,9 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Textarea } from '../../../components/ui/Textarea';
 import { InvoiceType } from '../types/invoice.types';
-import { useCreateInvoice, useUpdateInvoice, useInvoiceDetails } from '../hooks/useInvoices';
+import { useCreateInvoice, useUpdateInvoice, useInvoiceDetails, useRecordInvoicePayment } from '../hooks/useInvoices';
 import { useBookings } from '../../bookings/hooks/useBookings';
+import { usePartnerSummaries } from '../../accounts/hooks/useAccounts';
 
 interface LineItemForm {
   description: string;
@@ -36,8 +37,10 @@ export const InvoiceCreatePage: React.FC = () => {
 
   const createInvoiceMutation = useCreateInvoice();
   const updateInvoiceMutation = useUpdateInvoice();
+  const recordPaymentMutation = useRecordInvoicePayment();
   const { data: existingInvoice } = useInvoiceDetails(id || '');
   const { data: bookingsData } = useBookings({ limit: 100 });
+  const { data: rawPartners = [] } = usePartnerSummaries();
   const [error, setError] = useState<string | null>(null);
 
   // View Mode: 'form' or 'preview'
@@ -63,6 +66,12 @@ export const InvoiceCreatePage: React.FC = () => {
   const [businessPhone, setBusinessPhone] = useState('+91 98300 00000');
   const [businessGstin, setBusinessGstin] = useState('');
   const [businessFssai, setBusinessFssai] = useState('');
+
+  // Optional Initial Payment at Invoice Generation (Create Mode)
+  const [initialPaidAmount, setInitialPaidAmount] = useState<number>(0);
+  const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE'>('CASH');
+  const [assignCashToPartner, setAssignCashToPartner] = useState<string>('');
+  const [paymentNotes, setPaymentNotes] = useState<string>('');
 
   // Items (default to 1 catering line item)
   const [items, setItems] = useState<LineItemForm[]>([
@@ -187,6 +196,13 @@ export const InvoiceCreatePage: React.FC = () => {
   const totalTax = totalCgst + totalSgst + totalIgst;
   const safeDiscount = Math.min(Math.max(0, Number(discount) || 0), subtotal);
   const grandTotal = Math.max(0, subtotal - safeDiscount + totalTax);
+  const safeInitialPaid = Math.max(0, Number(initialPaidAmount) || 0);
+  const previewRemainingDue = Math.max(0, grandTotal - safeInitialPaid);
+
+  const partners = rawPartners.map((p: any) => ({
+    id: p.partnerId || p._id,
+    name: p.partnerName || p.name,
+  }));
 
   const selectedEventObj = events.find((e) => e.id === relatedEvent);
 
@@ -196,6 +212,13 @@ export const InvoiceCreatePage: React.FC = () => {
 
     if (invoiceType === 'GST' && !customerGstin.trim()) {
       setError('GST number (Customer GSTIN) is mandatory when GST Tax Invoice is selected.');
+      setViewMode('form');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    if (!isEditMode && safeInitialPaid > grandTotal) {
+      setError('Amount paid cannot exceed the Grand Total.');
       setViewMode('form');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -267,6 +290,20 @@ export const InvoiceCreatePage: React.FC = () => {
         },
         notes: notes.trim() || undefined,
       });
+
+      if (safeInitialPaid > 0) {
+        await recordPaymentMutation.mutateAsync({
+          id: created._id,
+          payload: {
+            amount: safeInitialPaid,
+            paymentMethod,
+            paymentDate: invoiceDate ? new Date(invoiceDate).toISOString() : new Date().toISOString(),
+            notes: paymentNotes.trim() || undefined,
+            assignCashToPartner:
+              paymentMethod === 'CASH' && assignCashToPartner ? assignCashToPartner : undefined,
+          },
+        });
+      }
 
       navigate(`/invoices/${created._id}`);
     } catch (err: any) {
@@ -712,6 +749,86 @@ export const InvoiceCreatePage: React.FC = () => {
                   <span>Grand Total:</span>
                   <span className="text-emerald-700">₹{grandTotal.toLocaleString()}</span>
                 </div>
+
+                {!isEditMode && (
+                  <div className="pt-3 mt-2 border-t border-slate-200 space-y-2.5">
+                    <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Payment Received Now (Optional)
+                    </span>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-slate-600">Amount Paid (₹):</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={grandTotal}
+                        step="0.01"
+                        value={initialPaidAmount || ''}
+                        placeholder="0"
+                        onChange={(e) => setInitialPaidAmount(parseFloat(e.target.value) || 0)}
+                        className="w-28 h-8 px-2 text-right rounded-lg border border-slate-300 bg-white text-xs font-semibold text-emerald-700"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                      {(
+                        [
+                          { value: 'CASH', label: 'Cash' },
+                          { value: 'UPI', label: 'UPI / QR' },
+                          { value: 'BANK_TRANSFER', label: 'Bank' },
+                          { value: 'CHEQUE', label: 'Cheque' },
+                        ] as const
+                      ).map((m) => (
+                        <button
+                          key={m.value}
+                          type="button"
+                          onClick={() => setPaymentMethod(m.value)}
+                          className={`py-1.5 px-2 rounded-lg border text-[11px] font-semibold transition ${
+                            paymentMethod === m.value
+                              ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+                          }`}
+                        >
+                          {m.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {safeInitialPaid > 0 && paymentMethod === 'CASH' && partners.length > 0 && (
+                      <div>
+                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          Cash Received By Partner (Optional)
+                        </label>
+                        <select
+                          value={assignCashToPartner}
+                          onChange={(e) => setAssignCashToPartner(e.target.value)}
+                          className="w-full h-8 px-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
+                        >
+                          <option value="">-- Current Logged-in Partner --</option>
+                          {partners.map((p) => (
+                            <option key={p.id} value={p.id}>
+                              {p.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {safeInitialPaid > 0 && (
+                      <>
+                        <Input
+                          value={paymentNotes}
+                          onChange={(e) => setPaymentNotes(e.target.value)}
+                          placeholder="Payment reference / note (optional)"
+                        />
+                        <div className="flex justify-between text-xs font-bold text-rose-600 pt-1">
+                          <span>Remaining Balance Due:</span>
+                          <span>₹{previewRemainingDue.toLocaleString()}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -888,6 +1005,19 @@ export const InvoiceCreatePage: React.FC = () => {
                   <span>Grand Total:</span>
                   <span className="text-emerald-700">₹{grandTotal.toLocaleString()}</span>
                 </div>
+
+                {!isEditMode && safeInitialPaid > 0 && (
+                  <>
+                    <div className="flex justify-between text-emerald-700 font-bold pt-1">
+                      <span>Amount Paid ({paymentMethod.replace('_', ' ')}):</span>
+                      <span>₹{safeInitialPaid.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between text-rose-600 font-black text-sm pt-1 border-t border-slate-200">
+                      <span>Remaining Balance Due:</span>
+                      <span>₹{previewRemainingDue.toLocaleString()}</span>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           </div>
