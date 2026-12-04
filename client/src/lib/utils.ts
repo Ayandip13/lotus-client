@@ -18,6 +18,15 @@ export function isPastDate(date: Date | string): boolean {
   return targetTime < startOfToday.getTime();
 }
 
+export function isFutureDate(date: Date | string): boolean {
+  const targetTime = new Date(date).getTime();
+  if (Number.isNaN(targetTime)) return false;
+
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+  return targetTime > endOfToday.getTime();
+}
+
 /**
  * Resolves a relative /uploads/... attachment URL against the backend server root
  * when VITE_API_BASE_URL points to an external host (e.g. Render).

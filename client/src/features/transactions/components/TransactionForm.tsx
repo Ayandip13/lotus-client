@@ -19,6 +19,7 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { useAuth } from '../../auth/context/AuthContext';
 import { useBookings } from '../../bookings/hooks/useBookings';
+import { isFutureDate } from '../../../lib/utils';
 
 interface TransactionFormProps {
   initialData?: any;
@@ -75,6 +76,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const watchedType = watch('transactionType') as TransactionType;
   const watchedPaymentSource = watch('paymentSource') as PaymentSource;
   const watchedPaymentMethod = watch('paymentMethod');
+  const watchedDate = watch('transactionDate');
+  const isFutureEntry = Boolean(watchedDate && isFutureDate(watchedDate));
 
   // Always lock partner to the currently logged-in partner (when not editing an existing record)
   useEffect(() => {
@@ -278,15 +281,24 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             </div>
 
             <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-semibold text-slate-700">
+                  Transaction Date
+                </label>
+                {isFutureEntry && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    Future Entry
+                  </span>
+                )}
+              </div>
               <Input
-                label="Transaction Date"
                 type="date"
                 error={errors.transactionDate?.message}
                 {...register('transactionDate')}
                 required
               />
               <p className="text-[10px] sm:text-[11px] text-slate-400 mt-0.5 sm:mt-1 truncate">
-                Business date of occurrence.
+                {isFutureEntry ? 'Scheduled for a future date.' : 'Today or future date allowed.'}
               </p>
             </div>
           </div>

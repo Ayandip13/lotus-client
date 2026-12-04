@@ -14,6 +14,7 @@ import {
   Calendar,
   X,
   Minus,
+  Clock,
 } from 'lucide-react';
 import { transactionService } from '../services/transactionService';
 import { accountService } from '../../accounts/services/accountService';
@@ -37,7 +38,7 @@ export const TransactionListPage: React.FC = () => {
   const queryClient = useQueryClient();
 
   // Filters & State
-  const [activeTab, setActiveTab] = useState<'ALL' | TransactionType>('ALL');
+  const [activeTab, setActiveTab] = useState<'ALL' | TransactionType | 'FUTURE'>('ALL');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedPartner, setSelectedPartner] = useState('');
@@ -61,7 +62,7 @@ export const TransactionListPage: React.FC = () => {
   }, [search]);
 
   // Reset page when any filter changes
-  const handleTabChange = (tab: 'ALL' | TransactionType) => {
+  const handleTabChange = (tab: 'ALL' | TransactionType | 'FUTURE') => {
     setActiveTab(tab);
     setPage(1);
   };
@@ -72,15 +73,22 @@ export const TransactionListPage: React.FC = () => {
     queryFn: () => accountService.getPartnerSummaries(),
   });
 
+  const tomorrowIso = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return d.toISOString().split('T')[0];
+  })();
+
   // Query transactions
   const queryParams = {
     page,
     limit: 15,
     search: debouncedSearch,
-    transactionType: activeTab !== 'ALL' ? activeTab : undefined,
+    transactionType:
+      activeTab !== 'ALL' && activeTab !== 'FUTURE' ? activeTab : undefined,
     partner: selectedPartner || undefined,
     paymentSource: selectedPaymentSource || undefined,
-    startDate: startDate || undefined,
+    startDate: activeTab === 'FUTURE' ? startDate || tomorrowIso : startDate || undefined,
     endDate: endDate || undefined,
     sortBy: 'transactionDate' as const,
     sortOrder: 'desc' as const,
@@ -210,6 +218,16 @@ export const TransactionListPage: React.FC = () => {
         >
           <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
           <span>Partner Contributions</span>
+        </button>
+        <button
+          onClick={() => handleTabChange('FUTURE')}
+          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'FUTURE'
+            ? 'border-amber-600 text-amber-800 font-semibold'
+            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
+            }`}
+        >
+          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600" />
+          <span>Future Entries</span>
         </button>
       </div>
 

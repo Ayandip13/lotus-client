@@ -16,7 +16,7 @@ import { Transaction } from '../types/transaction.types';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { Badge } from '../../../components/ui/Badge';
 import { formatINR, formatDate } from './TransactionTable';
-import { isPastDate } from '../../../lib/utils';
+import { isPastDate, isFutureDate } from '../../../lib/utils';
 import { useAuth } from '../../auth/context/AuthContext';
 
 interface TransactionCardProps {
@@ -70,6 +70,11 @@ export const TransactionCard: React.FC<TransactionCardProps> = ({
               <div className="flex items-center gap-1 text-xs text-slate-500 font-medium">
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 <span>{formatDate(transaction.transactionDate)}</span>
+                {isFutureDate(transaction.transactionDate) && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                    Future
+                  </span>
+                )}
               </div>
             </div>
           </div>

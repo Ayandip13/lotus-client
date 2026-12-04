@@ -23,7 +23,7 @@ import {
   TableEmptyState,
 } from '../../../components/ui/Table';
 import { Badge } from '../../../components/ui/Badge';
-import { isPastDate } from '../../../lib/utils';
+import { isPastDate, isFutureDate } from '../../../lib/utils';
 import { useAuth } from '../../auth/context/AuthContext';
 
 interface TransactionTableProps {
@@ -159,6 +159,11 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
                   <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   <span>{formatDate(tx.transactionDate)}</span>
+                  {isFutureDate(tx.transactionDate) && (
+                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      Future
+                    </span>
+                  )}
                 </div>
               </TableCell>
 
