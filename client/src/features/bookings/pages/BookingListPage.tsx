@@ -10,8 +10,13 @@ import {
   Clock,
   History,
   X,
+  AlertCircle,
+  Eye,
+  MapPin,
+  CreditCard,
 } from 'lucide-react';
 import { bookingService } from '../services/bookingService';
+import { useCustomerDues } from '../../dues/hooks/useDues';
 import { BookingEvent } from '../types/booking.types';
 import { BookingTable } from '../components/BookingTable';
 import { BookingCard } from '../components/BookingCard';
@@ -24,7 +29,7 @@ import { cn } from '../../../lib/utils';
 
 export const BookingListPage: React.FC = () => {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<'UPCOMING' | 'PAST' | 'ALL'>('UPCOMING');
+  const [activeTab, setActiveTab] = useState<'UPCOMING' | 'PAST' | 'ALL' | 'DUES'>('UPCOMING');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [startDate, setStartDate] = useState('');
@@ -100,6 +105,38 @@ export const BookingListPage: React.FC = () => {
     return { upcomingBookings: upcoming, pastBookings: past };
   }, [allBookings, today]);
 
+  // Fetch customer dues for the Due List tab
+  const { data: customerDuesData, isLoading: isDuesLoading } = useCustomerDues();
+
+  // Group pending dues by event ID
+  const { eventDueMap, dueEventsCount, totalDueAmount, standaloneDues } = useMemo(() => {
+    const duesList = customerDuesData?.dues || [];
+    const map: Record<string, { totalDue: number; invoices: any[] }> = {};
+    const standalone: any[] = [];
+    let total = 0;
+
+    duesList.forEach((d: any) => {
+      total += d.remainingDue || 0;
+      const evId = typeof d.relatedEvent === 'object' ? d.relatedEvent?._id : d.relatedEvent;
+      if (evId) {
+        if (!map[evId]) {
+          map[evId] = { totalDue: 0, invoices: [] };
+        }
+        map[evId].totalDue += d.remainingDue || 0;
+        map[evId].invoices.push(d);
+      } else {
+        standalone.push(d);
+      }
+    });
+
+    return {
+      eventDueMap: map,
+      dueEventsCount: Object.keys(map).length + standalone.length,
+      totalDueAmount: total,
+      standaloneDues: standalone,
+    };
+  }, [customerDuesData]);
+
   // Current list depending on activeTab & date range filter
   const displayedBookings = useMemo(() => {
     const baseList =
@@ -107,6 +144,8 @@ export const BookingListPage: React.FC = () => {
         ? upcomingBookings
         : activeTab === 'PAST'
         ? pastBookings
+        : activeTab === 'DUES'
+        ? allBookings.filter((b) => (eventDueMap[b._id]?.totalDue || 0) > 0)
         : allBookings;
 
     if (!startDate && !endDate) return baseList;
@@ -120,7 +159,7 @@ export const BookingListPage: React.FC = () => {
       if (endMs !== null && evMs > endMs) return false;
       return true;
     });
-  }, [activeTab, upcomingBookings, pastBookings, allBookings, startDate, endDate]);
+  }, [activeTab, upcomingBookings, pastBookings, allBookings, eventDueMap, startDate, endDate]);
 
   return (
     <div className="space-y-5">
@@ -194,6 +233,20 @@ export const BookingListPage: React.FC = () => {
           >
             <span>All ({allBookings.length})</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('DUES')}
+            className={cn(
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer',
+              activeTab === 'DUES'
+                ? 'bg-white text-rose-700 shadow-xs font-bold'
+                : 'text-slate-600 hover:text-slate-900'
+            )}
+          >
+            <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
+            <span>Due List ({dueEventsCount})</span>
+          </button>
         </div>
 
         {/* Search */}
@@ -262,8 +315,124 @@ export const BookingListPage: React.FC = () => {
       )}
 
       {/* 4. Loading Skeleton */}
-      {isLoading ? (
+      {isLoading || (activeTab === 'DUES' && isDuesLoading) ? (
         <SkeletonTable rows={6} columns={5} />
+      ) : activeTab === 'DUES' ? (
+        /* 5b. Due List View */
+        <div className="space-y-4">
+          <div className="bg-rose-50/80 border border-rose-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800 block">
+                Total Pending Event &amp; Customer Dues
+              </span>
+              <p className="text-xl font-black font-mono text-rose-700 mt-0.5">
+                ₹{totalDueAmount.toLocaleString()}
+              </p>
+            </div>
+            <span className="text-xs font-medium text-rose-700">
+              {dueEventsCount} pending {dueEventsCount === 1 ? 'record' : 'records'}
+            </span>
+          </div>
+
+          {displayedBookings.length === 0 && standaloneDues.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center space-y-2">
+              <p className="text-sm font-bold text-slate-900">No pending dues found!</p>
+              <p className="text-xs text-slate-500">All customer invoices are fully settled.</p>
+            </div>
+          ) : (
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs divide-y divide-slate-100 overflow-hidden">
+              {displayedBookings.map((booking) => {
+                const dueInfo = eventDueMap[booking._id];
+                return (
+                  <div
+                    key={booking._id}
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition"
+                  >
+                    <div className="space-y-1">
+                      <Link
+                        to={`/bookings/${booking._id}`}
+                        className="font-bold text-slate-900 hover:text-emerald-700 text-sm"
+                      >
+                        {booking.title}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
+                          <CalendarDays className="w-3 h-3" />
+                          {new Date(booking.eventDate).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                        {booking.guestAddress && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-medium">
+                            <MapPin className="w-3 h-3" />
+                            {booking.guestAddress}
+                          </span>
+                        )}
+                        <span className="text-slate-500">
+                          {booking.guestName} {booking.guestPhone ? `• ${booking.guestPhone}` : ''}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-3">
+                      <div className="text-left sm:text-right">
+                        <span className="text-[10px] font-bold uppercase text-rose-600 block">
+                          Remaining Due ({dueInfo?.invoices.length || 1} bill)
+                        </span>
+                        <span className="text-base font-black font-mono text-rose-600">
+                          ₹{(dueInfo?.totalDue || 0).toLocaleString()}
+                        </span>
+                      </div>
+                      <Link to={`/bookings/${booking._id}`}>
+                        <Button size="sm" variant="outline" className="text-xs gap-1">
+                          <Eye className="w-3.5 h-3.5" />
+                          View / Collect
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {standaloneDues.map((due: any) => (
+                <div
+                  key={due.invoiceId}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition"
+                >
+                  <div className="space-y-1">
+                    <Link
+                      to={`/invoices/${due.invoiceId}`}
+                      className="font-bold text-slate-900 hover:text-emerald-700 text-sm"
+                    >
+                      {due.customerName || 'Customer'} • {due.invoiceNumber}
+                    </Link>
+                    <p className="text-xs text-slate-500">
+                      Standalone Bill {due.customerPhone ? `• ${due.customerPhone}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-3">
+                    <div className="text-left sm:text-right">
+                      <span className="text-[10px] font-bold uppercase text-rose-600 block">
+                        Remaining Due
+                      </span>
+                      <span className="text-base font-black font-mono text-rose-600">
+                        ₹{(due.remainingDue || 0).toLocaleString()}
+                      </span>
+                    </div>
+                    <Link to={`/invoices/${due.invoiceId}`}>
+                      <Button size="sm" variant="outline" className="text-xs gap-1">
+                        <CreditCard className="w-3.5 h-3.5 text-emerald-600" />
+                        Collect
+                      </Button>
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       ) : displayedBookings.length === 0 ? (
         /* 5. Empty State */
         <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center space-y-3">

@@ -299,6 +299,15 @@ export const InvoiceDetailsPage: React.FC = () => {
                 <th className="py-3 px-3 text-center">Qty / Unit</th>
                 <th className="py-3 px-3 text-right">Rate</th>
                 {invoice.invoiceType === 'GST' && <th className="py-3 px-3 text-right">GST %</th>}
+                {invoice.invoiceType === 'GST' && !invoice.taxDetails?.isInterState && (
+                  <>
+                    <th className="py-3 px-3 text-right">CGST</th>
+                    <th className="py-3 px-3 text-right">SGST</th>
+                  </>
+                )}
+                {invoice.invoiceType === 'GST' && invoice.taxDetails?.isInterState && (
+                  <th className="py-3 px-3 text-right">IGST</th>
+                )}
                 <th className="py-3 px-3 text-right">Amount</th>
               </tr>
             </thead>
@@ -313,6 +322,27 @@ export const InvoiceDetailsPage: React.FC = () => {
                   <td className="py-3 px-3 text-right text-slate-600">₹{it.rate.toLocaleString()}</td>
                   {invoice.invoiceType === 'GST' && (
                     <td className="py-3 px-3 text-right text-slate-600">{it.gstRate || 0}%</td>
+                  )}
+                  {invoice.invoiceType === 'GST' && !invoice.taxDetails?.isInterState && (
+                    <>
+                      <td className="py-3 px-3 text-right text-slate-600">
+                        ₹{(it.cgstAmount ?? (it.amount * (it.gstRate || 0)) / 200).toLocaleString()}
+                        <span className="block text-[10px] text-slate-400">
+                          ({Number(((it.gstRate || 0) / 2).toFixed(2))}%)
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-right text-slate-600">
+                        ₹{(it.sgstAmount ?? (it.amount * (it.gstRate || 0)) / 200).toLocaleString()}
+                        <span className="block text-[10px] text-slate-400">
+                          ({Number(((it.gstRate || 0) / 2).toFixed(2))}%)
+                        </span>
+                      </td>
+                    </>
+                  )}
+                  {invoice.invoiceType === 'GST' && invoice.taxDetails?.isInterState && (
+                    <td className="py-3 px-3 text-right text-slate-600">
+                      ₹{(it.igstAmount ?? (it.amount * (it.gstRate || 0)) / 100).toLocaleString()}
+                    </td>
                   )}
                   <td className="py-3 px-3 text-right font-bold text-slate-900">
                     ₹{it.totalAmount.toLocaleString()}

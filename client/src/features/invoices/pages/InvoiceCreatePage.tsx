@@ -18,7 +18,7 @@ import { Textarea } from '../../../components/ui/Textarea';
 import { InvoiceType } from '../types/invoice.types';
 import { useCreateInvoice, useUpdateInvoice, useInvoiceDetails, useRecordInvoicePayment } from '../hooks/useInvoices';
 import { useBookings } from '../../bookings/hooks/useBookings';
-import { usePartnerSummaries } from '../../accounts/hooks/useAccounts';
+import { useAuth } from '../../auth/context/AuthContext';
 
 interface LineItemForm {
   description: string;
@@ -38,9 +38,9 @@ export const InvoiceCreatePage: React.FC = () => {
   const createInvoiceMutation = useCreateInvoice();
   const updateInvoiceMutation = useUpdateInvoice();
   const recordPaymentMutation = useRecordInvoicePayment();
+  const { partner: currentPartner } = useAuth();
   const { data: existingInvoice } = useInvoiceDetails(id || '');
   const { data: bookingsData } = useBookings({ limit: 100 });
-  const { data: rawPartners = [] } = usePartnerSummaries();
   const [error, setError] = useState<string | null>(null);
 
   // View Mode: 'form' or 'preview'
@@ -70,7 +70,6 @@ export const InvoiceCreatePage: React.FC = () => {
   // Optional Initial Payment at Invoice Generation (Create Mode)
   const [initialPaidAmount, setInitialPaidAmount] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE'>('CASH');
-  const [assignCashToPartner, setAssignCashToPartner] = useState<string>('');
   const [paymentNotes, setPaymentNotes] = useState<string>('');
 
   // Items (default to 1 catering line item)
@@ -199,11 +198,6 @@ export const InvoiceCreatePage: React.FC = () => {
   const safeInitialPaid = Math.max(0, Number(initialPaidAmount) || 0);
   const previewRemainingDue = Math.max(0, grandTotal - safeInitialPaid);
 
-  const partners = rawPartners.map((p: any) => ({
-    id: p.partnerId || p._id,
-    name: p.partnerName || p.name,
-  }));
-
   const selectedEventObj = events.find((e) => e.id === relatedEvent);
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -300,7 +294,7 @@ export const InvoiceCreatePage: React.FC = () => {
             paymentDate: invoiceDate ? new Date(invoiceDate).toISOString() : new Date().toISOString(),
             notes: paymentNotes.trim() || undefined,
             assignCashToPartner:
-              paymentMethod === 'CASH' && assignCashToPartner ? assignCashToPartner : undefined,
+              paymentMethod === 'CASH' && currentPartner?.id ? currentPartner.id : undefined,
           },
         });
       }
@@ -665,6 +659,40 @@ export const InvoiceCreatePage: React.FC = () => {
                         </button>
                       )}
                     </div>
+
+                    {invoiceType === 'GST' && (
+                      <div className="md:col-span-12 pt-2 mt-1 border-t border-slate-200/70 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        {!isInterState ? (
+                          <>
+                            <div className="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                              <span className="text-slate-500 font-semibold">
+                                CGST ({Number(((item.gstRate || 0) / 2).toFixed(2))}%):
+                              </span>
+                              <span className="font-bold text-indigo-700">
+                                ₹{(taxAmount / 2).toLocaleString()}
+                              </span>
+                            </div>
+                            <div className="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                              <span className="text-slate-500 font-semibold">
+                                SGST ({Number(((item.gstRate || 0) / 2).toFixed(2))}%):
+                              </span>
+                              <span className="font-bold text-indigo-700">
+                                ₹{(taxAmount / 2).toLocaleString()}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 flex items-center justify-between">
+                            <span className="text-slate-500 font-semibold">
+                              IGST ({item.gstRate || 0}%):
+                            </span>
+                            <span className="font-bold text-indigo-700">
+                              ₹{taxAmount.toLocaleString()}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -742,10 +770,29 @@ export const InvoiceCreatePage: React.FC = () => {
                 </div>
 
                 {invoiceType === 'GST' && (
-                  <div className="flex justify-between text-indigo-700">
-                    <span>Tax (GST):</span>
-                    <span className="font-semibold">₹{totalTax.toLocaleString()}</span>
-                  </div>
+                  <>
+                    {!isInterState ? (
+                      <>
+                        <div className="flex justify-between text-slate-600">
+                          <span>CGST:</span>
+                          <span className="font-medium text-slate-800">₹{totalCgst.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>SGST:</span>
+                          <span className="font-medium text-slate-800">₹{totalSgst.toLocaleString()}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex justify-between text-slate-600">
+                        <span>IGST:</span>
+                        <span className="font-medium text-slate-800">₹{totalIgst.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-indigo-700 border-t border-slate-200/70 pt-1">
+                      <span>Total Tax (GST):</span>
+                      <span className="font-semibold">₹{totalTax.toLocaleString()}</span>
+                    </div>
+                  </>
                 )}
 
                 <div className="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-slate-200">
@@ -797,23 +844,9 @@ export const InvoiceCreatePage: React.FC = () => {
                       ))}
                     </div>
 
-                    {safeInitialPaid > 0 && paymentMethod === 'CASH' && partners.length > 0 && (
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                          Cash Received By Partner (Optional)
-                        </label>
-                        <select
-                          value={assignCashToPartner}
-                          onChange={(e) => setAssignCashToPartner(e.target.value)}
-                          className="w-full h-8 px-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800"
-                        >
-                          <option value="">-- Current Logged-in Partner --</option>
-                          {partners.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
+                    {safeInitialPaid > 0 && paymentMethod === 'CASH' && currentPartner && (
+                      <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 font-medium">
+                        Cash received by: <strong className="font-bold">{currentPartner.name}</strong> (You)
                       </div>
                     )}
 
@@ -943,6 +976,15 @@ export const InvoiceCreatePage: React.FC = () => {
                     <th className="py-3 px-3 text-center">Qty / Unit</th>
                     <th className="py-3 px-3 text-right">Rate</th>
                     {invoiceType === 'GST' && <th className="py-3 px-3 text-right">GST %</th>}
+                    {invoiceType === 'GST' && !isInterState && (
+                      <>
+                        <th className="py-3 px-3 text-right">CGST</th>
+                        <th className="py-3 px-3 text-right">SGST</th>
+                      </>
+                    )}
+                    {invoiceType === 'GST' && isInterState && (
+                      <th className="py-3 px-3 text-right">IGST</th>
+                    )}
                     <th className="py-3 px-3 text-right">Amount</th>
                   </tr>
                 </thead>
@@ -962,6 +1004,27 @@ export const InvoiceCreatePage: React.FC = () => {
                         <td className="py-3 px-3 text-right text-slate-600">₹{it.rate.toLocaleString()}</td>
                         {invoiceType === 'GST' && (
                           <td className="py-3 px-3 text-right text-slate-600">{it.gstRate || 0}%</td>
+                        )}
+                        {invoiceType === 'GST' && !isInterState && (
+                          <>
+                            <td className="py-3 px-3 text-right text-slate-600">
+                              ₹{(lTax / 2).toLocaleString()}
+                              <span className="block text-[10px] text-slate-400">
+                                ({Number(((it.gstRate || 0) / 2).toFixed(2))}%)
+                              </span>
+                            </td>
+                            <td className="py-3 px-3 text-right text-slate-600">
+                              ₹{(lTax / 2).toLocaleString()}
+                              <span className="block text-[10px] text-slate-400">
+                                ({Number(((it.gstRate || 0) / 2).toFixed(2))}%)
+                              </span>
+                            </td>
+                          </>
+                        )}
+                        {invoiceType === 'GST' && isInterState && (
+                          <td className="py-3 px-3 text-right text-slate-600">
+                            ₹{lTax.toLocaleString()}
+                          </td>
                         )}
                         <td className="py-3 px-3 text-right font-bold text-slate-900">
                           ₹{(lTotal + lTax).toLocaleString()}
@@ -998,10 +1061,29 @@ export const InvoiceCreatePage: React.FC = () => {
                 )}
 
                 {invoiceType === 'GST' && (
-                  <div className="flex justify-between font-semibold text-indigo-700 border-t border-slate-200/60 pt-1">
-                    <span>Total Tax:</span>
-                    <span>₹{totalTax.toLocaleString()}</span>
-                  </div>
+                  <>
+                    {!isInterState ? (
+                      <>
+                        <div className="flex justify-between text-slate-600">
+                          <span>CGST:</span>
+                          <span>₹{totalCgst.toLocaleString()}</span>
+                        </div>
+                        <div className="flex justify-between text-slate-600">
+                          <span>SGST:</span>
+                          <span>₹{totalSgst.toLocaleString()}</span>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex justify-between text-slate-600">
+                        <span>IGST:</span>
+                        <span>₹{totalIgst.toLocaleString()}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between font-semibold text-indigo-700 border-t border-slate-200/60 pt-1">
+                      <span>Total Tax (GST):</span>
+                      <span>₹{totalTax.toLocaleString()}</span>
+                    </div>
+                  </>
                 )}
 
                 <div className="flex justify-between text-base font-black text-slate-900 border-t-2 border-slate-900 pt-2">

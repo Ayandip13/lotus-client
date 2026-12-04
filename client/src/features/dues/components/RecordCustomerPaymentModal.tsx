@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Textarea } from '../../../components/ui/Textarea';
 import { useRecordCustomerPayment } from '../hooks/useDues';
+import { useAuth } from '../../auth/context/AuthContext';
 
 interface RecordCustomerPaymentModalProps {
   isOpen?: boolean;
@@ -25,6 +26,7 @@ export const RecordCustomerPaymentModal: React.FC<RecordCustomerPaymentModalProp
   // Support either dueItem or invoice prop for seamless backwards-compatibility
   const target = dueItem || invoice;
 
+  const { partner: currentPartner } = useAuth();
   const invoiceId = target.invoiceId || target._id;
   const invoiceNumber = target.invoiceNumber || 'INV';
   const customerName = target.customerName || 'Customer';
@@ -54,7 +56,7 @@ export const RecordCustomerPaymentModal: React.FC<RecordCustomerPaymentModalProp
   const [amount, setAmount] = useState<string>(remainingDue.toString());
   const [paymentMethod, setPaymentMethod] = useState<string>('BANK_TRANSFER');
   const [paymentDate, setPaymentDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  const [assignCashToPartner, setAssignCashToPartner] = useState<string>(partners[0]?.id || '');
+  const assignCashToPartner = currentPartner?.id || partners[0]?.id || '';
   const [notes, setNotes] = useState<string>('');
   const [error, setError] = useState<string | null>(null);
 
@@ -205,22 +207,16 @@ export const RecordCustomerPaymentModal: React.FC<RecordCustomerPaymentModalProp
           {paymentMethod === 'CASH' && (
             <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-1.5 animate-fadeIn">
               <label className="block text-xs font-bold text-amber-900">
-                Assign Physical Cash Custody To Partner: <span className="text-rose-500">*</span>
+                Cash Custody Assigned To
               </label>
-              <select
-                value={assignCashToPartner}
-                onChange={(e) => setAssignCashToPartner(e.target.value)}
-                className="w-full h-9 px-3 rounded-lg border border-amber-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                required
-              >
-                {partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="w-full h-9 px-3 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 flex items-center justify-between">
+                <span>{currentPartner?.name || partners[0]?.name || 'Logged-in Partner'}</span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                  Logged-in Partner
+                </span>
+              </div>
               <p className="text-[11px] text-amber-800 leading-tight">
-                Physical cash received will be added directly to this partner's verified cash-in-hand custody balance.
+                Physical cash received will be added directly to your own cash-in-hand custody balance.
               </p>
             </div>
           )}

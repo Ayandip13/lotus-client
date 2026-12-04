@@ -18,7 +18,6 @@ import { Textarea } from '../../../components/ui/Textarea';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
 import { useAuth } from '../../auth/context/AuthContext';
-import { usePartnerSummaries } from '../../accounts/hooks/useAccounts';
 import { useBookings } from '../../bookings/hooks/useBookings';
 
 interface TransactionFormProps {
@@ -38,8 +37,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 }) => {
   const { partner: currentPartner } = useAuth();
 
-  // Queries to populate dropdowns using centralized query hooks
-  const { data: partners = [] } = usePartnerSummaries();
+  // Queries to populate event dropdown using centralized query hooks
   const { data: eventsData } = useBookings({ limit: 100 });
 
   const events = eventsData?.items || [];
@@ -69,7 +67,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       description: initialData?.description || '',
       paymentSource: initialData?.paymentSource || 'PARTNER_PERSONAL',
       paymentMethod: initialData?.paymentMethod || 'CASH',
-      partner: initialData?.partner || '',
+      partner: initialData?.partner || currentPartner?.id || '',
       relatedEvent: initialData?.relatedEvent || '',
     },
   });
@@ -78,12 +76,19 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   const watchedPaymentSource = watch('paymentSource') as PaymentSource;
   const watchedPaymentMethod = watch('paymentMethod');
 
-  // Auto-default partner when switching to partner personal or contribution if not set
+  // Always lock partner to the currently logged-in partner (when not editing an existing record)
   useEffect(() => {
-    if (watchedType === 'PARTNER_CONTRIBUTION' && !watch('partner') && currentPartner?.id) {
+    if (!initialData?._id && currentPartner?.id) {
       setValue('partner', currentPartner.id);
     }
-  }, [watchedType, currentPartner, setValue, watch]);
+  }, [initialData?._id, currentPartner?.id, setValue]);
+
+  // Sync transactionType when URL query param changes
+  useEffect(() => {
+    if (!initialData?._id && initialData?.transactionType) {
+      setValue('transactionType', initialData.transactionType);
+    }
+  }, [initialData?._id, initialData?.transactionType, setValue]);
 
   // Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -404,7 +409,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             </div>
           )}
 
-          {/* Conditional: Partner Selector */}
+          {/* Conditional: Partner Selector (Locked to Logged-in Partner) */}
           {(watchedType === 'PARTNER_CONTRIBUTION' ||
             (watchedType === 'BUSINESS_EXPENSE' && watchedPaymentSource === 'PARTNER_PERSONAL')) && (
             <div>
@@ -413,22 +418,22 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   ? 'Contributing Partner'
                   : 'Partner Who Personally Paid'} <span className="text-rose-500">*</span>
               </label>
-              <select
-                {...register('partner')}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
-              >
-                <option value="">-- Select Partner --</option>
-                {partners.map((p) => (
-                  <option key={p.partnerId} value={p.partnerId}>
-                    {p.partnerName} {p.partnerPhone ? `(${p.partnerPhone})` : ''}
-                  </option>
-                ))}
-              </select>
+              <input type="hidden" {...register('partner')} />
+              <div className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 flex items-center justify-between">
+                <span>
+                  {currentPartner
+                    ? `${currentPartner.name}${currentPartner.phone ? ` (${currentPartner.phone})` : ''}`
+                    : 'Loading partner...'}
+                </span>
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                  Logged-in Partner
+                </span>
+              </div>
               {errors.partner && (
                 <p className="text-xs text-rose-600 mt-1">{errors.partner.message}</p>
               )}
               <p className="text-[11px] text-slate-400 mt-1">
-                All three partners have equal administrative rights. You may record contributions or expenses on behalf of any partner.
+                Locked to your own partner account. You cannot select other partners for expenses or contributions.
               </p>
             </div>
           )}
