@@ -55,3 +55,17 @@ export const getDateWiseHistory = async (
     next(error);
   }
 };
+
+export const getEventsAccountsSummary = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
+  try {
+    const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+    const result = await accountService.getEventsAccountsSummary(startDate, endDate);
+    sendSuccess(res, result, 'Events accounts summary retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};

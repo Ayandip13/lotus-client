@@ -36,3 +36,11 @@ export const useDateWiseHistory = (dateString: string) => {
   });
 };
 
+export const useEventsAccountsSummary = (startDate?: string, endDate?: string) => {
+  return useQuery({
+    queryKey: queryKeys.accounts.eventsSummary({ startDate, endDate }),
+    queryFn: () => accountService.getEventsAccountsSummary(startDate, endDate),
+    staleTime: 1000 * 60 * 2,
+  });
+};
+

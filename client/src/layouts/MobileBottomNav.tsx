@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { CalendarDays, FileText, ArrowLeftRight, Users } from 'lucide-react';
+import { CalendarDays, FileText, ArrowLeftRight, Users, Calculator } from 'lucide-react';
 import { cn } from '../lib/utils';
 
 export const MobileBottomNav: React.FC = () => {
@@ -25,6 +25,11 @@ export const MobileBottomNav: React.FC = () => {
       href: '/partners',
       icon: Users,
     },
+    {
+      name: 'Accounts',
+      href: '/accounts',
+      icon: Calculator,
+    },
   ];
 
   return (
@@ -32,7 +37,7 @@ export const MobileBottomNav: React.FC = () => {
       aria-label="Mobile Navigation"
       className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/90 shadow-[0_-4px_16px_rgba(0,0,0,0.04)] lg:hidden"
     >
-      <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
+      <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
         {navTabs.map((tab) => {
           const Icon = tab.icon;
           return (

@@ -4,6 +4,7 @@ import {
   getPartnerSummaries,
   getPartnerDetails,
   getDateWiseHistory,
+  getEventsAccountsSummary,
 } from './account.controller';
 import { requireAuth, requirePartner } from '../../middleware/auth.middleware';
 
@@ -16,5 +17,6 @@ router.get('/summary', getOverallSummary);
 router.get('/partners', getPartnerSummaries);
 router.get('/partners/:partnerId', getPartnerDetails);
 router.get('/date-wise', getDateWiseHistory);
+router.get('/events-summary', getEventsAccountsSummary);
 
 export const accountRoutes = router;

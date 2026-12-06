@@ -2,6 +2,8 @@ import mongoose, { Types } from 'mongoose';
 import { Transaction } from '../transactions/transaction.model';
 import { Partner } from '../partners/partner.model';
 import { CashMovement } from '../cashCustody/cashCustody.model';
+import { Event } from '../events/event.model';
+import { Invoice } from '../invoices/invoice.model';
 
 export interface FinancialSummaryResult {
   totalBusinessIncome: number;
@@ -339,6 +341,154 @@ export class AccountService {
       totalIncome: incomePaise / 100,
       totalContributions: contributionsPaise / 100,
       transactions,
+    };
+  }
+
+  /**
+   * Computes per-event (+ / - / profit / bill / due) and overall Accounts summary.
+   */
+  async getEventsAccountsSummary(startDate?: string, endDate?: string) {
+    const eventFilter: Record<string, any> = { isDeleted: false };
+    if (startDate || endDate) {
+      eventFilter.eventDate = {};
+      if (startDate) {
+        const s = new Date(startDate);
+        s.setHours(0, 0, 0, 0);
+        eventFilter.eventDate.$gte = s;
+      }
+      if (endDate) {
+        const e = new Date(endDate);
+        e.setHours(23, 59, 59, 999);
+        eventFilter.eventDate.$lte = e;
+      }
+    }
+
+    const [events, txAgg, invAgg] = await Promise.all([
+      Event.find(eventFilter).sort({ eventDate: -1 }).lean(),
+      Transaction.aggregate([
+        {
+          $match: {
+            isDeleted: false,
+            transactionType: { $in: ['BUSINESS_INCOME', 'BUSINESS_EXPENSE'] },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              eventId: '$relatedEvent',
+              type: '$transactionType',
+            },
+            totalPaise: { $sum: '$amountPaise' },
+            count: { $sum: 1 },
+          },
+        },
+      ]),
+      Invoice.aggregate([
+        { $match: { isDeleted: false } },
+        {
+          $group: {
+            _id: '$relatedEvent',
+            invoicedPaise: { $sum: '$grandTotalPaise' },
+            duePaise: { $sum: '$remainingDuePaise' },
+            invoiceCount: { $sum: 1 },
+          },
+        },
+      ]),
+    ]);
+
+    const txMap: Record<string, { collectionPaise: number; expensePaise: number }> = {};
+    let generalCollectionPaise = 0;
+    let generalExpensePaise = 0;
+
+    for (const row of txAgg) {
+      const evId = row._id.eventId ? row._id.eventId.toString() : null;
+      if (!evId) {
+        if (row._id.type === 'BUSINESS_INCOME') generalCollectionPaise += row.totalPaise || 0;
+        if (row._id.type === 'BUSINESS_EXPENSE') generalExpensePaise += row.totalPaise || 0;
+        continue;
+      }
+      if (!txMap[evId]) txMap[evId] = { collectionPaise: 0, expensePaise: 0 };
+      if (row._id.type === 'BUSINESS_INCOME') txMap[evId].collectionPaise += row.totalPaise || 0;
+      if (row._id.type === 'BUSINESS_EXPENSE') txMap[evId].expensePaise += row.totalPaise || 0;
+    }
+
+    const invMap: Record<string, { invoicedPaise: number; duePaise: number; invoiceCount: number }> = {};
+    let generalInvoicedPaise = 0;
+    let generalDuePaise = 0;
+    let generalInvoiceCount = 0;
+
+    for (const row of invAgg) {
+      const evId = row._id ? row._id.toString() : null;
+      if (!evId) {
+        generalInvoicedPaise += row.invoicedPaise || 0;
+        generalDuePaise += row.duePaise || 0;
+        generalInvoiceCount += row.invoiceCount || 0;
+        continue;
+      }
+      invMap[evId] = {
+        invoicedPaise: row.invoicedPaise || 0,
+        duePaise: row.duePaise || 0,
+        invoiceCount: row.invoiceCount || 0,
+      };
+    }
+
+    let sumCollectionPaise = 0;
+    let sumExpensePaise = 0;
+    let sumInvoicedPaise = 0;
+    let sumDuePaise = 0;
+
+    const eventRows = events.map((ev: any) => {
+      const evId = ev._id.toString();
+      const t = txMap[evId] || { collectionPaise: 0, expensePaise: 0 };
+      const inv = invMap[evId] || { invoicedPaise: 0, duePaise: 0, invoiceCount: 0 };
+
+      sumCollectionPaise += t.collectionPaise;
+      sumExpensePaise += t.expensePaise;
+      sumInvoicedPaise += inv.invoicedPaise;
+      sumDuePaise += inv.duePaise;
+
+      const profitPaise = t.collectionPaise - t.expensePaise;
+
+      return {
+        eventId: evId,
+        title: ev.title,
+        eventDate: ev.eventDate,
+        guestName: ev.guestName,
+        guestPhone: ev.guestPhone,
+        guestAddress: ev.guestAddress,
+        totalInvoiced: inv.invoicedPaise / 100,
+        invoiceCount: inv.invoiceCount,
+        totalCollection: t.collectionPaise / 100,
+        totalExpenses: t.expensePaise / 100,
+        profit: profitPaise / 100,
+        dueAmount: inv.duePaise / 100,
+      };
+    });
+
+    // If no date filter is active, include general (non-event) in overall totals
+    const includeGeneral = !startDate && !endDate;
+    const totalCollectionPaise = sumCollectionPaise + (includeGeneral ? generalCollectionPaise : 0);
+    const totalExpensePaise = sumExpensePaise + (includeGeneral ? generalExpensePaise : 0);
+    const totalInvoicedPaise = sumInvoicedPaise + (includeGeneral ? generalInvoicedPaise : 0);
+    const totalDuePaise = sumDuePaise + (includeGeneral ? generalDuePaise : 0);
+
+    return {
+      summary: {
+        totalCollection: totalCollectionPaise / 100,
+        totalExpenses: totalExpensePaise / 100,
+        totalProfit: (totalCollectionPaise - totalExpensePaise) / 100,
+        totalInvoiced: totalInvoicedPaise / 100,
+        totalDue: totalDuePaise / 100,
+      },
+      general: {
+        totalCollection: generalCollectionPaise / 100,
+        totalExpenses: generalExpensePaise / 100,
+        profit: (generalCollectionPaise - generalExpensePaise) / 100,
+        totalInvoiced: generalInvoicedPaise / 100,
+        dueAmount: generalDuePaise / 100,
+        invoiceCount: generalInvoiceCount,
+      },
+      events: eventRows,
     };
   }
 }

@@ -27,6 +27,8 @@ export const queryKeys = {
       [...queryKeys.accounts.all, 'partners', partnerId] as const,
     dateWise: (date: string) =>
       [...queryKeys.accounts.all, 'dateWise', date] as const,
+    eventsSummary: (filters?: { startDate?: string; endDate?: string }) =>
+      [...queryKeys.accounts.all, 'eventsSummary', filters ?? {}] as const,
   },
 
   // Bookings & Events

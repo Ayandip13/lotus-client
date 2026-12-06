@@ -7,6 +7,7 @@ import {
   Users,
   ShieldCheck,
   LogOut,
+  Calculator,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { SignOutModal } from '../components/ui/SignOutModal';
@@ -41,6 +42,12 @@ const navItems = [
     href: '/partners',
     icon: Users,
     description: 'Contributions & balances',
+  },
+  {
+    name: 'Accounts',
+    href: '/accounts',
+    icon: Calculator,
+    description: 'All + / - & event profit/due',
   },
 ];
 

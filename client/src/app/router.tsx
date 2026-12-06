@@ -8,6 +8,7 @@ import { BookingCreatePage } from '../features/bookings/pages/BookingCreatePage'
 import { BookingDetailsPage } from '../features/bookings/pages/BookingDetailsPage';
 import { BookingEditPage } from '../features/bookings/pages/BookingEditPage';
 import { PartnerAccountsPage } from '../features/partners/pages/PartnerAccountsPage';
+import { AccountsSummaryPage } from '../features/accounts/pages/AccountsSummaryPage';
 import { TransactionListPage } from '../features/transactions/pages/TransactionListPage';
 import { TransactionCreatePage } from '../features/transactions/pages/TransactionCreatePage';
 import { TransactionEditPage } from '../features/transactions/pages/TransactionEditPage';
@@ -104,6 +105,12 @@ export const router = createBrowserRouter([
           {
             path: 'partners',
             element: <PartnerAccountsPage />,
+          },
+
+          // 5. Accounts (+ / - & Event Profit/Due)
+          {
+            path: 'accounts',
+            element: <AccountsSummaryPage />,
           },
 
           // Graceful redirects from removed modules to the 4 core modules
