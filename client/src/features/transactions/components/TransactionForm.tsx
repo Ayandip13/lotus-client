@@ -171,6 +171,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       formData.append('paymentSource', 'COMMON_BUSINESS');
       if (values.paymentMethod) {
         formData.append('paymentMethod', values.paymentMethod);
+        if (values.paymentMethod === 'CASH' && currentPartner?.id) {
+          formData.append('partner', currentPartner.id);
+        }
       }
     }
 

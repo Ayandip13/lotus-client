@@ -75,6 +75,14 @@ export class TransactionService {
       }
 
       // 5. Construct and save transaction
+      const resolvedPartner =
+        data.partner && data.partner.trim() !== ''
+          ? data.partner
+          : data.paymentMethod === 'CASH' &&
+              (data.transactionType === 'BUSINESS_INCOME' || data.transactionType === 'BUSINESS_EXPENSE')
+          ? creatorPartnerId
+          : undefined;
+
       const transaction = new Transaction({
         transactionType: data.transactionType,
         amount: data.amount,
@@ -83,13 +91,54 @@ export class TransactionService {
         description: data.description.trim(),
         paymentSource: resolvedPaymentSource,
         paymentMethod: data.paymentMethod || undefined,
-        partner: data.partner && data.partner.trim() !== '' ? data.partner : undefined,
+        partner: resolvedPartner,
         relatedEvent: data.relatedEvent && data.relatedEvent.trim() !== '' ? data.relatedEvent : undefined,
         attachments: uploadedAttachments,
         createdByPartner: creatorPartnerId,
       });
 
       await transaction.save();
+
+      // 6. Sync physical cash custody movement for CASH In / CASH Out entries
+      if (data.paymentMethod === 'CASH') {
+        if (data.transactionType === 'BUSINESS_INCOME') {
+          const cashMovement = new CashMovement({
+            movementType: 'CASH_INCOME_ASSIGNED',
+            amount: data.amount,
+            amountPaise: Math.round(data.amount * 100),
+            movementDate: new Date(data.transactionDate),
+            toPartner: resolvedPartner || creatorPartnerId,
+            sourceAccount: 'CUSTOMER',
+            destinationAccount: 'PARTNER_CUSTODY',
+            description: `Cash In: ${data.description.trim()}`,
+            relatedEvent: transaction.relatedEvent,
+            relatedTransaction: transaction._id,
+            createdByPartner: creatorPartnerId,
+            isDeleted: false,
+          });
+          await cashMovement.save();
+          transaction.relatedCashMovement = cashMovement._id as any;
+          await transaction.save();
+        } else if (data.transactionType === 'BUSINESS_EXPENSE') {
+          const cashMovement = new CashMovement({
+            movementType: 'CASH_EXPENSE',
+            amount: data.amount,
+            amountPaise: Math.round(data.amount * 100),
+            movementDate: new Date(data.transactionDate),
+            fromPartner: resolvedPartner || creatorPartnerId,
+            sourceAccount: 'PARTNER_CUSTODY',
+            destinationAccount: 'EXPENSE',
+            description: `Cash Out: ${data.description.trim()}`,
+            relatedEvent: transaction.relatedEvent,
+            relatedTransaction: transaction._id,
+            createdByPartner: creatorPartnerId,
+            isDeleted: false,
+          });
+          await cashMovement.save();
+          transaction.relatedCashMovement = cashMovement._id as any;
+          await transaction.save();
+        }
+      }
 
       return await transaction.populate([
         { path: 'partner', select: 'name email phone status' },
@@ -312,6 +361,14 @@ export class TransactionService {
     }
 
     await transaction.save();
+
+    if (transaction.relatedCashMovement) {
+      await CashMovement.findByIdAndUpdate(transaction.relatedCashMovement, {
+        amount: transaction.amount,
+        amountPaise: transaction.amountPaise,
+        movementDate: transaction.transactionDate,
+      });
+    }
 
     return await transaction.populate([
       { path: 'partner', select: 'name email phone status' },

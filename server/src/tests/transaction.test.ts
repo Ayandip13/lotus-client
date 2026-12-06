@@ -230,20 +230,24 @@ const runTransactionTests = async () => {
 
     // --- 10. Attachment Handling & Storage Abstraction ---
     await test('Storage Service: uploads bill attachment and associates with transaction', async () => {
-      const fakeBuffer = Buffer.from('FAKE_RECEIPT_IMAGE_DATA_BYTES');
+      // Valid 1x1 transparent PNG bytes (accepted by both LocalStorageService and Cloudinary)
+      const validPngBuffer = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        'base64'
+      );
       const uploadResult = await storageService.uploadFile(
         {
-          buffer: fakeBuffer,
-          originalname: 'vegetables_receipt.jpg',
-          mimetype: 'image/jpeg',
-          size: fakeBuffer.length,
+          buffer: validPngBuffer,
+          originalname: 'vegetables_receipt.png',
+          mimetype: 'image/png',
+          size: validPngBuffer.length,
         },
         'receipts'
       );
 
       assert(uploadResult.url, 'Upload result must provide a url');
       assert(uploadResult.publicId, 'Upload result must provide a publicId');
-      assert.strictEqual(uploadResult.mimeType, 'image/jpeg');
+      assert.strictEqual(uploadResult.mimeType, 'image/png');
 
       // Clean up file
       await storageService.deleteFile(uploadResult.publicId);
@@ -302,6 +306,44 @@ const runTransactionTests = async () => {
       } finally {
         await Transaction.findByIdAndDelete(pastTx._id);
       }
+    });
+
+    await test('Cash In & Cash Out Sync: updates partner cashInHand balance automatically', async () => {
+      const beforePartners = await accountService.getPartnerWiseSummaries();
+      const beforeP1Cash = beforePartners.find((p) => p.partnerId === partner1._id.toString())?.cashInHand || 0;
+
+      const cashInTx = await transactionService.createTransaction(partner1._id, {
+        transactionType: 'BUSINESS_INCOME',
+        amount: 3000,
+        transactionDate: new Date().toISOString(),
+        description: 'Direct Cash In test',
+        paymentSource: 'COMMON_BUSINESS',
+        paymentMethod: 'CASH',
+      });
+      createdTxIds.push(cashInTx._id.toString());
+
+      const midPartners = await accountService.getPartnerWiseSummaries();
+      const midP1Cash = midPartners.find((p) => p.partnerId === partner1._id.toString())?.cashInHand || 0;
+      assert.strictEqual(Math.round((midP1Cash - beforeP1Cash) * 100) / 100, 3000, 'Cash In must add +3000 to partner cashInHand');
+
+      const cashOutTx = await transactionService.createTransaction(partner1._id, {
+        transactionType: 'BUSINESS_EXPENSE',
+        amount: 1200,
+        transactionDate: new Date().toISOString(),
+        description: 'Direct Cash Out test',
+        paymentSource: 'PARTNER_PERSONAL',
+        paymentMethod: 'CASH',
+        partner: partner1._id.toString(),
+      });
+      createdTxIds.push(cashOutTx._id.toString());
+
+      const afterPartners = await accountService.getPartnerWiseSummaries();
+      const afterP1Cash = afterPartners.find((p) => p.partnerId === partner1._id.toString())?.cashInHand || 0;
+      assert.strictEqual(Math.round((afterP1Cash - beforeP1Cash) * 100) / 100, 1800, 'Cash Out must subtract 1200 from partner cashInHand');
+
+      // Cleanup linked cash movements
+      await transactionService.deleteTransaction(cashInTx._id.toString(), partner1._id);
+      await transactionService.deleteTransaction(cashOutTx._id.toString(), partner1._id);
     });
 
   } finally {
