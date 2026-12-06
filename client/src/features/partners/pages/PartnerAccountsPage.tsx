@@ -13,6 +13,7 @@ import {
   Edit3,
   Wallet,
   Lock,
+  ArrowDownLeft,
 } from 'lucide-react';
 import { Transaction, TransactionAttachment } from '../../transactions/types/transaction.types';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../../components/ui/Card';
@@ -298,16 +299,19 @@ export const PartnerAccountsPage: React.FC = () => {
                   <span>Ledger History for {selectedPartnerSummary.partnerName}</span>
                 </CardTitle>
                 <CardDescription>
-                  Audit list of all capital contributions and personally covered expenditures by this partner.
+                  All capital contributions (joma), cash inflows, and expenses (khoroch) for {selectedPartnerSummary.partnerName}.
                 </CardDescription>
               </div>
 
-              <div className="flex items-center gap-2">
-                <Badge variant="default" className="bg-blue-600 text-white border-0">
-                  Contributed: {formatINR(selectedPartnerSummary.totalContributions)}
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="success" className="bg-emerald-600 text-white border-0 font-bold">
+                  Cash in Hand: {formatINR(selectedPartnerSummary.cashInHand ?? 0)}
                 </Badge>
-                <Badge variant="outline">
-                  Paid: {formatINR(selectedPartnerSummary.totalPersonallyPaidExpenses)}
+                <Badge variant="default" className="bg-blue-600 text-white border-0">
+                  Joma (Contributed): {formatINR(selectedPartnerSummary.totalContributions)}
+                </Badge>
+                <Badge variant="outline" className="border-rose-200 text-rose-700 bg-rose-50/50">
+                  Khoroch (Spent): {formatINR(selectedPartnerSummary.totalPersonallyPaidExpenses)}
                 </Badge>
               </div>
             </div>
@@ -350,10 +354,15 @@ export const PartnerAccountsPage: React.FC = () => {
                             <Landmark className="w-3 h-3" />
                             Contribution
                           </Badge>
+                        ) : tx.transactionType === 'BUSINESS_INCOME' ? (
+                          <Badge variant="success" className="gap-1 text-[11px] py-0.5">
+                            <ArrowDownLeft className="w-3 h-3" />
+                            Cash In (Income)
+                          </Badge>
                         ) : (
                           <Badge variant="danger" className="gap-1 text-[11px] py-0.5">
                             <ArrowUpRight className="w-3 h-3" />
-                            Personally Paid Expense
+                            Expense
                           </Badge>
                         )}
 
@@ -387,12 +396,17 @@ export const PartnerAccountsPage: React.FC = () => {
                     <div className="flex items-center gap-4 self-end sm:self-center">
                       <div className="text-right">
                         <div
-                          className={`font-mono font-bold text-base ${tx.transactionType === 'PARTNER_CONTRIBUTION'
+                          className={`font-mono font-bold text-base ${
+                            tx.transactionType === 'PARTNER_CONTRIBUTION'
                               ? 'text-blue-600'
-                              : 'text-purple-700'
-                            }`}
+                              : tx.transactionType === 'BUSINESS_INCOME'
+                              ? 'text-emerald-600'
+                              : 'text-rose-600'
+                          }`}
                         >
-                          {tx.transactionType === 'PARTNER_CONTRIBUTION' ? '+' : ''}
+                          {tx.transactionType === 'PARTNER_CONTRIBUTION' || tx.transactionType === 'BUSINESS_INCOME'
+                            ? '+'
+                            : '-'}
                           {formatINR(tx.amount)}
                         </div>
                         <div className="text-[11px] text-slate-400">
