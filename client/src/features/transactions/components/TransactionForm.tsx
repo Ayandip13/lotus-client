@@ -93,6 +93,17 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     }
   }, [initialData?._id, initialData?.transactionType, setValue]);
 
+  // Common Business Account expenses cannot use Cash — auto-switch to UPI
+  useEffect(() => {
+    if (
+      watchedType === 'BUSINESS_EXPENSE' &&
+      watchedPaymentSource === 'COMMON_BUSINESS' &&
+      watchedPaymentMethod === 'CASH'
+    ) {
+      setValue('paymentMethod', 'UPI');
+    }
+  }, [watchedType, watchedPaymentSource, watchedPaymentMethod, setValue]);
+
   // Handle file selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFileError(null);
@@ -141,6 +152,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
     if (values.transactionType === 'BUSINESS_EXPENSE') {
       formData.append('paymentSource', values.paymentSource);
+      const resolvedMethod =
+        values.paymentSource === 'COMMON_BUSINESS' && values.paymentMethod === 'CASH'
+          ? 'UPI'
+          : values.paymentMethod;
+      if (resolvedMethod) {
+        formData.append('paymentMethod', resolvedMethod);
+      }
       if (values.paymentSource === 'PARTNER_PERSONAL' && values.partner) {
         formData.append('partner', values.partner);
       }
@@ -382,6 +400,64 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   </div>
                 </label>
               </div>
+            </div>
+          )}
+
+          {/* Conditional: Payment Method for Business Expense (No Cash for Common Business Account) */}
+          {watchedType === 'BUSINESS_EXPENSE' && (
+            <div className="p-2.5 sm:p-3.5 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider">
+                  Payment Method
+                </label>
+                {watchedPaymentSource === 'COMMON_BUSINESS' && (
+                  <span className="text-[11px] font-semibold text-amber-700">
+                    Common Business Account: UPI / Bank / Cheque only (No Cash)
+                  </span>
+                )}
+              </div>
+              <div
+                className={`grid gap-2 ${
+                  watchedPaymentSource === 'COMMON_BUSINESS'
+                    ? 'grid-cols-3'
+                    : 'grid-cols-2 sm:grid-cols-4'
+                }`}
+              >
+                {(
+                  watchedPaymentSource === 'COMMON_BUSINESS'
+                    ? ([
+                        { value: 'UPI', label: 'UPI / QR' },
+                        { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+                        { value: 'CHEQUE', label: 'Cheque' },
+                      ] as const)
+                    : ([
+                        { value: 'CASH', label: 'Cash' },
+                        { value: 'UPI', label: 'UPI / QR' },
+                        { value: 'BANK_TRANSFER', label: 'Bank Transfer' },
+                        { value: 'CHEQUE', label: 'Cheque' },
+                      ] as const)
+                ).map((method) => (
+                  <label
+                    key={method.value}
+                    className={`flex items-center justify-center gap-2 p-2.5 rounded-lg border text-xs font-semibold cursor-pointer transition-all ${
+                      watchedPaymentMethod === method.value
+                        ? 'border-slate-900 bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/20'
+                        : 'border-slate-200 bg-white/70 text-slate-600 hover:border-slate-300'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value={method.value}
+                      {...register('paymentMethod')}
+                      className="sr-only"
+                    />
+                    <span>{method.label}</span>
+                  </label>
+                ))}
+              </div>
+              {errors.paymentMethod && (
+                <p className="text-xs text-rose-600">{errors.paymentMethod.message}</p>
+              )}
             </div>
           )}
 

@@ -45,6 +45,18 @@ export const transactionFormSchema = z
         });
       }
     }
+
+    if (
+      data.transactionType === 'BUSINESS_EXPENSE' &&
+      data.paymentSource === 'COMMON_BUSINESS' &&
+      data.paymentMethod === 'CASH'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['paymentMethod'],
+        message: 'Cash is not allowed for Common Business Account expenses. Use UPI, Bank Transfer, or Cheque.',
+      });
+    }
   });
 
 export type TransactionFormSchema = z.infer<typeof transactionFormSchema>;

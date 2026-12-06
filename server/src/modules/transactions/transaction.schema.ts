@@ -59,6 +59,19 @@ export const createTransactionSchema = z
         });
       }
     }
+
+    // 3. Common Business Account expenses cannot be paid in Cash (must use UPI, Bank Transfer, or Cheque)
+    if (
+      data.transactionType === 'BUSINESS_EXPENSE' &&
+      data.paymentSource === 'COMMON_BUSINESS' &&
+      data.paymentMethod === 'CASH'
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['paymentMethod'],
+        message: 'Cash is not allowed for Common Business Account expenses. Please use UPI, Bank Transfer, or Cheque.',
+      });
+    }
   });
 
 export const updateTransactionSchema = z

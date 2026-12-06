@@ -101,12 +101,20 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
       );
     }
 
+    const methodLabels: Record<string, string> = {
+      CASH: 'Cash',
+      UPI: 'UPI',
+      BANK_TRANSFER: 'Bank Transfer',
+      CHEQUE: 'Cheque',
+    };
+
     if (tx.transactionType === 'BUSINESS_EXPENSE') {
+      const methodLabel = tx.paymentMethod ? ` • ${methodLabels[tx.paymentMethod] || tx.paymentMethod}` : '';
       if (tx.paymentSource === 'PARTNER_PERSONAL') {
         return (
           <div className="space-y-0.5">
             <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-              Partner Paid
+              Partner Paid{methodLabel}
             </span>
             <div className="text-xs text-slate-700 font-medium truncate max-w-[150px]">
               {tx.partner?.name || 'Personal funds'}
@@ -116,18 +124,12 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
       }
       return (
         <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-          Common Cash
+          Common{methodLabel || ' Acct'}
         </span>
       );
     }
 
     // BUSINESS_INCOME
-    const methodLabels: Record<string, string> = {
-      CASH: 'Cash',
-      UPI: 'UPI',
-      BANK_TRANSFER: 'Bank Transfer',
-      CHEQUE: 'Cheque',
-    };
     return (
       <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
         {tx.paymentMethod ? methodLabels[tx.paymentMethod] || tx.paymentMethod : 'Common Acct'}
