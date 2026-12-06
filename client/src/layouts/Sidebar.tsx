@@ -47,7 +47,7 @@ const navItems = [
     name: 'Accounts',
     href: '/accounts',
     icon: Calculator,
-    description: 'All + / - & event profit/due',
+    description: 'Event profit, collections & dues',
   },
 ];
 

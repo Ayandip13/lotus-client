@@ -91,14 +91,14 @@ export const AccountsSummaryPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Accounts (+ / - &amp; Profit)
+              Accounts &amp; Profit Summary
             </h1>
             {isFetching && !isLoading && (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-400" />
             )}
           </div>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
-            Complete hisab of all collections (+), expenses (-), net profit, and pending dues for every event
+            Financial overview of collections, expenses, net profit, and pending dues across every event
           </p>
         </div>
       </div>
@@ -305,17 +305,17 @@ export const AccountsSummaryPage: React.FC = () => {
         )}
       </div>
 
-      {/* 2. Overall + / - / Profit / Due Summary Cards */}
+      {/* 2. Overall Financial Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
           <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
-            Total Collection (+)
+            Total Collections
           </span>
           {isLoading ? (
             <Skeleton className="h-7 w-28 mt-1.5" />
           ) : (
             <p className="text-lg sm:text-xl font-black font-mono text-emerald-700 mt-1">
-              + {formatINR(summary.totalCollection)}
+              {formatINR(summary.totalCollection)}
             </p>
           )}
           {summary.totalInvoiced > 0 && (
@@ -327,20 +327,20 @@ export const AccountsSummaryPage: React.FC = () => {
 
         <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80">
           <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800 block">
-            Total Expenses (-)
+            Total Expenses
           </span>
           {isLoading ? (
             <Skeleton className="h-7 w-28 mt-1.5" />
           ) : (
             <p className="text-lg sm:text-xl font-black font-mono text-rose-600 mt-1">
-              - {formatINR(summary.totalExpenses)}
+              {formatINR(summary.totalExpenses)}
             </p>
           )}
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-900 text-white shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
-            Total Net Profit (+ / -)
+            Net Profit
           </span>
           {isLoading ? (
             <Skeleton className="h-7 w-28 mt-1.5 bg-slate-700" />
@@ -350,7 +350,7 @@ export const AccountsSummaryPage: React.FC = () => {
                 summary.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
               }`}
             >
-              {summary.totalProfit >= 0 ? '+ ' : '- '}
+              {summary.totalProfit < 0 ? '-' : ''}
               {formatINR(Math.abs(summary.totalProfit))}
             </p>
           )}
@@ -358,7 +358,7 @@ export const AccountsSummaryPage: React.FC = () => {
 
         <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
           <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block">
-            Total Pending Due
+            Pending Dues
           </span>
           {isLoading ? (
             <Skeleton className="h-7 w-28 mt-1.5" />
@@ -460,11 +460,11 @@ export const AccountsSummaryPage: React.FC = () => {
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3 px-4">Event &amp; Date</th>
-                    <th className="py-3 px-4 text-right">Collection (+) / Bill</th>
-                    <th className="py-3 px-4 text-right">Expenses (-)</th>
-                    <th className="py-3 px-4 text-right">Total Profit (+ / -)</th>
-                    <th className="py-3 px-4 text-right">Due</th>
-                    <th className="py-3 px-4 text-right">Details</th>
+                    <th className="py-3 px-4 text-right">Collections / Billed</th>
+                    <th className="py-3 px-4 text-right">Expenses</th>
+                    <th className="py-3 px-4 text-right">Net Profit</th>
+                    <th className="py-3 px-4 text-right">Due Status</th>
+                    <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -644,8 +644,8 @@ export const AccountsSummaryPage: React.FC = () => {
 
                 <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs font-mono">
                   <div>
-                    <span className="text-[10px] font-sans text-slate-500 block">Collection (+)</span>
-                    <span className="font-bold text-emerald-700">+ {formatINR(ev.totalCollection)}</span>
+                    <span className="text-[10px] font-sans text-slate-500 block">Collections</span>
+                    <span className="font-bold text-emerald-700">{formatINR(ev.totalCollection)}</span>
                     {ev.invoiceCount > 0 && (
                       <span className="text-[10px] font-sans text-slate-400 block">
                         Bill: {formatINR(ev.totalInvoiced)}
@@ -653,8 +653,8 @@ export const AccountsSummaryPage: React.FC = () => {
                     )}
                   </div>
                   <div>
-                    <span className="text-[10px] font-sans text-slate-500 block">Expenses (-)</span>
-                    <span className="font-bold text-rose-600">- {formatINR(ev.totalExpenses)}</span>
+                    <span className="text-[10px] font-sans text-slate-500 block">Expenses</span>
+                    <span className="font-bold text-rose-600">{formatINR(ev.totalExpenses)}</span>
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] font-sans text-slate-500 block">Profit</span>
