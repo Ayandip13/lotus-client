@@ -15,8 +15,15 @@ import {
   ArrowUpRight,
   ArrowDownLeft,
   Calendar,
+  Building2,
 } from 'lucide-react';
-import { useEventsAccountsSummary, usePartnerSummaries, usePartnerDetails } from '../hooks/useAccounts';
+import {
+  useEventsAccountsSummary,
+  usePartnerSummaries,
+  usePartnerDetails,
+  useOverallSummary,
+} from '../hooks/useAccounts';
+import { useTransactions } from '../../transactions/hooks/useTransactions';
 import { formatINR, formatDate } from '../../transactions/components/TransactionTable';
 import { Transaction } from '../../transactions/types/transaction.types';
 import { TransactionDetailsModal } from '../../transactions/components/TransactionDetailsModal';
@@ -32,7 +39,18 @@ export const AccountsSummaryPage: React.FC = () => {
   const [endDate, setEndDate] = useState('');
   const [onlyWithDue, setOnlyWithDue] = useState(false);
   const [selectedPartnerId, setSelectedPartnerId] = useState<string | null>(null);
+  const [showCommonExpenses, setShowCommonExpenses] = useState(false);
   const [inspectTx, setInspectTx] = useState<Transaction | null>(null);
+
+  const { data: overallSummary } = useOverallSummary();
+  const { data: commonExpensesData, isLoading: isCommonExpensesLoading } = useTransactions({
+    transactionType: 'BUSINESS_EXPENSE',
+    paymentSource: 'COMMON_BUSINESS',
+    limit: 20,
+    sortBy: 'transactionDate',
+    sortOrder: 'desc',
+  });
+  const commonExpensesList = commonExpensesData?.items || [];
 
   const { data: partnerSummaries = [], isLoading: isPartnersLoading } = usePartnerSummaries();
   const { data: partnerDetails, isLoading: isPartnerDetailsLoading } = usePartnerDetails(
@@ -286,6 +304,104 @@ export const AccountsSummaryPage: React.FC = () => {
                           ? '+'
                           : '-'}
                         {formatINR(tx.amount)}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs px-2"
+                        onClick={() => setInspectTx(tx)}
+                      >
+                        <Eye className="w-3 h-3 mr-1" />
+                        Details
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 1c. Common Business Expense Section */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-slate-900">Common Business Expenses</h3>
+              <p className="text-xs text-slate-500">
+                Expenses paid directly from the Common Business Account (UPI / Bank / Cheque)
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
+              <span className="text-rose-700 font-semibold mr-1.5">Common Expenses:</span>
+              <span className="font-mono font-bold text-rose-700">
+                {formatINR(overallSummary?.commonAccountExpenses ?? 0)}
+              </span>
+            </div>
+            <div className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+              <span className="text-slate-600 font-semibold mr-1.5">Common Balance:</span>
+              <span className="font-mono font-bold text-slate-900">
+                {formatINR(overallSummary?.commonBusinessBalance ?? 0)}
+              </span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="text-xs h-8"
+              onClick={() => setShowCommonExpenses((v) => !v)}
+            >
+              {showCommonExpenses ? 'Hide Details' : `View Details (${commonExpensesList.length})`}
+            </Button>
+          </div>
+        </div>
+
+        {showCommonExpenses && (
+          <div className="border-t border-slate-100">
+            {isCommonExpensesLoading ? (
+              <div className="p-4 space-y-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : commonExpensesList.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500">
+                No common business expenses recorded yet.
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                {commonExpensesList.map((tx: Transaction) => (
+                  <div
+                    key={tx._id}
+                    className="p-3.5 hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="danger" className="text-[10px] py-0.5 gap-1">
+                          <ArrowUpRight className="w-3 h-3" />
+                          Common Expense{tx.paymentMethod ? ` • ${tx.paymentMethod.replace('_', ' ')}` : ''}
+                        </Badge>
+                        <span className="text-slate-500 inline-flex items-center gap-1">
+                          <Calendar className="w-3 h-3" />
+                          {formatDate(tx.transactionDate)}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-slate-900">{tx.description}</p>
+                      {tx.relatedEvent && (
+                        <span className="text-[11px] text-slate-500 block">
+                          Event: {tx.relatedEvent.title}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-3 self-end sm:self-center">
+                      <span className="font-mono font-bold text-sm text-rose-600">
+                        -{formatINR(tx.amount)}
                       </span>
                       <Button
                         size="sm"
