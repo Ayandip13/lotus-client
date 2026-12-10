@@ -94,9 +94,9 @@ export const CashCustodyPage: React.FC = () => {
         overview?.partners && overview.partners.length > 0
           ? overview.partners.map((p) => ({ label: p.partnerName, value: p.partnerId }))
           : [
-              { label: 'Partner 1', value: '6ae74e7f83df4e2c4c410093' },
-              { label: 'Partner 2', value: '6ae74e7f83df4e2c4c41009b' },
-              { label: 'Partner 3', value: '6ae74e8083df4e2c4c4100a1' },
+              { label: 'Asit', value: '6ae74e7f83df4e2c4c410093' },
+              { label: 'Sourav', value: '6ae74e7f83df4e2c4c41009b' },
+              { label: 'Kailash', value: '6ae74e8083df4e2c4c4100a1' },
             ],
       placeholder: 'All Partners',
     },

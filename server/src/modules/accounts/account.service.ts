@@ -396,13 +396,16 @@ export class AccountService {
       ]),
     ]);
 
+    const activeEventIds = new Set(events.map((ev: any) => ev._id.toString()));
+    const includeGeneral = !startDate && !endDate;
+
     const txMap: Record<string, { collectionPaise: number; expensePaise: number }> = {};
     let generalCollectionPaise = 0;
     let generalExpensePaise = 0;
 
     for (const row of txAgg) {
       const evId = row._id.eventId ? row._id.eventId.toString() : null;
-      if (!evId) {
+      if (!evId || (includeGeneral && !activeEventIds.has(evId))) {
         if (row._id.type === 'BUSINESS_INCOME') generalCollectionPaise += row.totalPaise || 0;
         if (row._id.type === 'BUSINESS_EXPENSE') generalExpensePaise += row.totalPaise || 0;
         continue;
@@ -419,7 +422,7 @@ export class AccountService {
 
     for (const row of invAgg) {
       const evId = row._id ? row._id.toString() : null;
-      if (!evId) {
+      if (!evId || (includeGeneral && !activeEventIds.has(evId))) {
         generalInvoicedPaise += row.invoicedPaise || 0;
         generalDuePaise += row.duePaise || 0;
         generalInvoiceCount += row.invoiceCount || 0;
@@ -465,8 +468,7 @@ export class AccountService {
       };
     });
 
-    // If no date filter is active, include general (non-event) in overall totals
-    const includeGeneral = !startDate && !endDate;
+    // If no date filter is active, include general (non-event & archived-event) in overall totals
     const totalCollectionPaise = sumCollectionPaise + (includeGeneral ? generalCollectionPaise : 0);
     const totalExpensePaise = sumExpensePaise + (includeGeneral ? generalExpensePaise : 0);
     const totalInvoicedPaise = sumInvoicedPaise + (includeGeneral ? generalInvoicedPaise : 0);

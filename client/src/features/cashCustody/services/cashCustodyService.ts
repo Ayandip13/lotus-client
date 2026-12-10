@@ -29,9 +29,9 @@ export const cashCustodyService = {
       // Ensure all 3 partners are present
       if (partners.length === 0) {
         partners = [
-          { partnerId: '6ae74e7f83df4e2c4c410093', partnerName: 'Partner 1', cashInHand: 0, cashInHandPaise: 0 },
-          { partnerId: '6ae74e7f83df4e2c4c41009b', partnerName: 'Partner 2', cashInHand: 0, cashInHandPaise: 0 },
-          { partnerId: '6ae74e8083df4e2c4c4100a1', partnerName: 'Partner 3', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e7f83df4e2c4c410093', partnerName: 'Asit', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e7f83df4e2c4c41009b', partnerName: 'Sourav', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e8083df4e2c4c4100a1', partnerName: 'Kailash', cashInHand: 0, cashInHandPaise: 0 },
         ];
       }
 
@@ -56,9 +56,9 @@ export const cashCustodyService = {
       console.error('All partner retrieval fallbacks failed:', fallbackErr);
       return {
         partners: [
-          { partnerId: '6ae74e7f83df4e2c4c410093', partnerName: 'Partner 1', cashInHand: 0, cashInHandPaise: 0 },
-          { partnerId: '6ae74e7f83df4e2c4c41009b', partnerName: 'Partner 2', cashInHand: 0, cashInHandPaise: 0 },
-          { partnerId: '6ae74e8083df4e2c4c4100a1', partnerName: 'Partner 3', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e7f83df4e2c4c410093', partnerName: 'Asit', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e7f83df4e2c4c41009b', partnerName: 'Sourav', cashInHand: 0, cashInHandPaise: 0 },
+          { partnerId: '6ae74e8083df4e2c4c4100a1', partnerName: 'Kailash', cashInHand: 0, cashInHandPaise: 0 },
         ],
         totalBusinessCashInHand: 0,
         totalBusinessCashInHandPaise: 0,

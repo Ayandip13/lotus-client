@@ -11,19 +11,19 @@ interface PartnerSeedConfig {
 
 const defaultPartnerConfigs: PartnerSeedConfig[] = [
   {
-    name: process.env.PARTNER_1_NAME || 'Partner 1',
-    username: (process.env.PARTNER_1_USERNAME || 'partner1').toLowerCase().trim(),
-    defaultPassword: process.env.PARTNER_1_PASSWORD || 'Partner1@Lotus2026',
+    name: process.env.PARTNER_1_NAME || 'Asit',
+    username: (process.env.PARTNER_1_USERNAME || 'asit').toLowerCase().trim(),
+    defaultPassword: process.env.PARTNER_1_PASSWORD || 'Asit@Lotus2026',
   },
   {
-    name: process.env.PARTNER_2_NAME || 'Partner 2',
-    username: (process.env.PARTNER_2_USERNAME || 'partner2').toLowerCase().trim(),
-    defaultPassword: process.env.PARTNER_2_PASSWORD || 'Partner2@Lotus2026',
+    name: process.env.PARTNER_2_NAME || 'Sourav',
+    username: (process.env.PARTNER_2_USERNAME || 'sourav').toLowerCase().trim(),
+    defaultPassword: process.env.PARTNER_2_PASSWORD || 'Sourav@Lotus2026',
   },
   {
-    name: process.env.PARTNER_3_NAME || 'Partner 3',
-    username: (process.env.PARTNER_3_USERNAME || 'partner3').toLowerCase().trim(),
-    defaultPassword: process.env.PARTNER_3_PASSWORD || 'Partner3@Lotus2026',
+    name: process.env.PARTNER_3_NAME || 'Kailash',
+    username: (process.env.PARTNER_3_USERNAME || 'kailash').toLowerCase().trim(),
+    defaultPassword: process.env.PARTNER_3_PASSWORD || 'Kailash@Lotus2026',
   },
 ];
 
