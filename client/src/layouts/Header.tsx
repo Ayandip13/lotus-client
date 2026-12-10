@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Activity, User as UserIcon, LogOut, Edit2 } from 'lucide-react';
-import { Badge } from '../components/ui/Badge';
+import { User as UserIcon, LogOut, Edit2 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { SignOutModal } from '../components/ui/SignOutModal';
 import { EditPartnerPhoneModal } from '../features/auth/components/EditPartnerPhoneModal';
@@ -35,14 +34,7 @@ export const Header: React.FC<HeaderProps> = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-          <Badge variant="success" className="hidden sm:inline-flex gap-1.5 py-1">
-            <Activity className="w-3 h-3 text-emerald-600 animate-pulse" />
-            <span>Equal Partner Auth Active</span>
-          </Badge>
-
-          <div className="h-6 w-px bg-slate-200 hidden sm:block" />
-
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Authenticated Partner Profile with Phone Edit Trigger */}
           <button
             type="button"

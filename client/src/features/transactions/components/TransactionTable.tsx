@@ -4,13 +4,7 @@ import {
   Eye,
   Edit3,
   Trash2,
-  Calendar,
   Paperclip,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Landmark,
-  UserCheck,
-  CalendarDays,
 } from 'lucide-react';
 import { Transaction } from '../types/transaction.types';
 import {
@@ -22,7 +16,6 @@ import {
   TableCell,
   TableEmptyState,
 } from '../../../components/ui/Table';
-import { Badge } from '../../../components/ui/Badge';
 import { isPastDate, isFutureDate } from '../../../lib/utils';
 import { useAuth } from '../../auth/context/AuthContext';
 
@@ -65,39 +58,36 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     switch (type) {
       case 'BUSINESS_INCOME':
         return (
-          <Badge variant="success" className="gap-1 font-medium text-xs">
-            <ArrowDownLeft className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
             Income
-          </Badge>
+          </span>
         );
       case 'PARTNER_CONTRIBUTION':
         return (
-          <Badge variant="default" className="gap-1 font-medium text-xs bg-blue-600 text-white border-0">
-            <Landmark className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
             Contribution
-          </Badge>
+          </span>
         );
       case 'BUSINESS_EXPENSE':
         return (
-          <Badge variant="danger" className="gap-1 font-medium text-xs">
-            <ArrowUpRight className="w-3 h-3" />
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
             Expense
-          </Badge>
+          </span>
         );
       default:
-        return <Badge variant="outline">{type}</Badge>;
+        return <span className="text-xs text-slate-600">{type}</span>;
     }
   };
 
   const renderPaymentSource = (tx: Transaction) => {
     if (tx.transactionType === 'PARTNER_CONTRIBUTION') {
       return (
-        <div className="flex items-center gap-1.5 text-xs text-slate-700">
-          <UserCheck className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span className="font-medium text-blue-900">
-            {tx.partner?.name || 'Contributing Partner'}
-          </span>
-        </div>
+        <span className="text-xs font-medium text-slate-700">
+          {tx.partner?.name || 'Partner'}
+        </span>
       );
     }
 
@@ -109,30 +99,30 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
     };
 
     if (tx.transactionType === 'BUSINESS_EXPENSE') {
-      const methodLabel = tx.paymentMethod ? ` • ${methodLabels[tx.paymentMethod] || tx.paymentMethod}` : '';
+      const methodLabel = tx.paymentMethod ? ` · ${methodLabels[tx.paymentMethod] || tx.paymentMethod}` : '';
       if (tx.paymentSource === 'PARTNER_PERSONAL') {
         return (
-          <div className="space-y-0.5">
-            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">
-              Partner Paid{methodLabel}
+          <div className="text-xs">
+            <span className="font-medium text-slate-800 block truncate max-w-[150px]">
+              {tx.partner?.name || 'Partner'}
             </span>
-            <div className="text-xs text-slate-700 font-medium truncate max-w-[150px]">
-              {tx.partner?.name || 'Personal funds'}
-            </div>
+            <span className="text-[11px] text-slate-500">
+              Personal{methodLabel}
+            </span>
           </div>
         );
       }
       return (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-          Common{methodLabel || ' Acct'}
+        <span className="text-xs text-slate-600">
+          Common{methodLabel || ' Account'}
         </span>
       );
     }
 
     // BUSINESS_INCOME
     return (
-      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-        {tx.paymentMethod ? methodLabels[tx.paymentMethod] || tx.paymentMethod : 'Common Acct'}
+      <span className="text-xs text-slate-600">
+        {tx.paymentMethod ? methodLabels[tx.paymentMethod] || tx.paymentMethod : 'Common Account'}
       </span>
     );
   };
@@ -158,12 +148,11 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
             <TableRow key={tx._id} className="group">
               {/* 1. Date */}
               <TableCell>
-                <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                <div className="flex items-center gap-2 text-xs text-slate-600 whitespace-nowrap">
                   <span>{formatDate(tx.transactionDate)}</span>
                   {isFutureDate(tx.transactionDate) && (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
-                      Future
+                    <span className="text-[11px] font-medium text-slate-500">
+                      (Future)
                     </span>
                   )}
                 </div>
@@ -177,16 +166,13 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 <div>
                   <button
                     onClick={() => onViewClick(tx)}
-                    className="font-medium text-slate-900 hover:text-blue-600 transition-colors text-left line-clamp-1 text-sm"
+                    className="font-medium text-slate-900 hover:text-emerald-700 transition-colors text-left line-clamp-1 text-sm cursor-pointer"
                   >
                     {tx.description}
                   </button>
                   {tx.relatedEvent && (
-                    <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
-                      <CalendarDays className="w-3 h-3 text-slate-400 shrink-0" />
-                      <span className="font-normal truncate max-w-[200px]">
-                        Event: {tx.relatedEvent.title}
-                      </span>
+                    <div className="text-xs text-slate-500 mt-0.5 truncate max-w-[240px]">
+                      Event: {tx.relatedEvent.title}
                     </div>
                   )}
                 </div>
@@ -198,19 +184,17 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
               {/* 5. Amount */}
               <TableCell className="text-right">
                 <span
-                  className={`font-bold font-mono text-sm ${
+                  className={`font-semibold tabular-nums text-sm ${
                     tx.transactionType === 'BUSINESS_INCOME'
-                      ? 'text-emerald-600'
+                      ? 'text-emerald-700'
                       : tx.transactionType === 'PARTNER_CONTRIBUTION'
-                      ? 'text-blue-600'
+                      ? 'text-slate-900'
                       : 'text-rose-600'
                   }`}
                 >
-                  {tx.transactionType === 'BUSINESS_INCOME'
-                    ? `+${formatINR(tx.amount)}`
-                    : tx.transactionType === 'PARTNER_CONTRIBUTION'
-                    ? `+${formatINR(tx.amount)}`
-                    : `-${formatINR(tx.amount)}`}
+                  {tx.transactionType === 'BUSINESS_EXPENSE'
+                    ? `-${formatINR(tx.amount)}`
+                    : `+${formatINR(tx.amount)}`}
                 </span>
               </TableCell>
 
@@ -219,10 +203,10 @@ export const TransactionTable: React.FC<TransactionTableProps> = ({
                 {tx.attachments && tx.attachments.length > 0 ? (
                   <button
                     onClick={() => onAttachmentClick(tx)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition-colors"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-emerald-700 transition-colors cursor-pointer"
                     title={`View ${tx.attachments.length} attached receipt(s)`}
                   >
-                    <Paperclip className="w-3 h-3" />
+                    <Paperclip className="w-3.5 h-3.5" />
                     <span>{tx.attachments.length}</span>
                   </button>
                 ) : (

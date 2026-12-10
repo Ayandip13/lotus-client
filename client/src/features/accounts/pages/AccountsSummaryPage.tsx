@@ -3,19 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   Calculator,
   Search,
-  CalendarDays,
-  MapPin,
   Eye,
   RefreshCw,
   X,
   AlertCircle,
-  Users,
-  Wallet,
-  Landmark,
-  ArrowUpRight,
-  ArrowDownLeft,
   Calendar,
-  Building2,
 } from 'lucide-react';
 import {
   useEventsAccountsSummary,
@@ -29,7 +21,6 @@ import { Transaction } from '../../transactions/types/transaction.types';
 import { TransactionDetailsModal } from '../../transactions/components/TransactionDetailsModal';
 import { Input } from '../../../components/ui/Input';
 import { Button } from '../../../components/ui/Button';
-import { Badge } from '../../../components/ui/Badge';
 import { Alert } from '../../../components/ui/Alert';
 import { Skeleton, SkeletonTable } from '../../../components/ui/Skeleton';
 
@@ -103,54 +94,112 @@ export const AccountsSummaryPage: React.FC = () => {
       general.dueAmount > 0);
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200/80">
+    <div className="space-y-8">
+      {/* 1. Page Heading */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
               Accounts &amp; Profit Summary
             </h1>
             {isFetching && !isLoading && (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-400" />
             )}
           </div>
-          <p className="mt-0.5 text-xs sm:text-sm text-slate-500">
-            Financial overview of collections, expenses, net profit, and pending dues across every event
+          <p className="mt-1 text-sm text-slate-500">
+            Collections, expenses, net profit, and pending dues across events and partners.
           </p>
         </div>
       </div>
 
-      {/* 1b. Top Section: All 3 Partners Quick Cards (Click to View Partner Details) */}
-      <div className="space-y-3">
+      {/* 2. Key Financial Metrics Strip */}
+      <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+        <div className="p-4 sm:p-5">
+          <span className="text-xs font-medium text-slate-500 block">Total Collections</span>
+          {isLoading ? (
+            <Skeleton className="h-7 w-28 mt-1.5" />
+          ) : (
+            <p className="text-lg sm:text-xl font-semibold tabular-nums text-emerald-700 mt-1">
+              {formatINR(summary.totalCollection)}
+            </p>
+          )}
+          {summary.totalInvoiced > 0 && (
+            <span className="text-xs text-slate-400 block mt-0.5 tabular-nums">
+              Billed: {formatINR(summary.totalInvoiced)}
+            </span>
+          )}
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <span className="text-xs font-medium text-slate-500 block">Total Expenses</span>
+          {isLoading ? (
+            <Skeleton className="h-7 w-28 mt-1.5" />
+          ) : (
+            <p className="text-lg sm:text-xl font-semibold tabular-nums text-rose-600 mt-1">
+              {formatINR(summary.totalExpenses)}
+            </p>
+          )}
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <span className="text-xs font-medium text-slate-500 block">Net Profit</span>
+          {isLoading ? (
+            <Skeleton className="h-7 w-28 mt-1.5" />
+          ) : (
+            <p
+              className={`text-lg sm:text-xl font-semibold tabular-nums mt-1 ${
+                summary.totalProfit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+              }`}
+            >
+              {summary.totalProfit < 0 ? '-' : ''}
+              {formatINR(Math.abs(summary.totalProfit))}
+            </p>
+          )}
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <span className="text-xs font-medium text-slate-500 block">Pending Dues</span>
+          {isLoading ? (
+            <Skeleton className="h-7 w-28 mt-1.5" />
+          ) : (
+            <p
+              className={`text-lg sm:text-xl font-semibold tabular-nums mt-1 ${
+                summary.totalDue > 0 ? 'text-rose-600' : 'text-slate-900'
+              }`}
+            >
+              {formatINR(summary.totalDue)}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* 3. Partners Overview (Compact Unified Strip) */}
+      <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-            <Users className="w-3.5 h-3.5 text-emerald-600" />
-            <span>All 3 Partners (Click a partner to view details)</span>
-          </div>
+          <h2 className="text-sm font-semibold text-slate-900">Partner Balances</h2>
           {selectedPartnerId && (
             <button
               type="button"
               onClick={() => setSelectedPartnerId(null)}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 inline-flex items-center gap-1"
+              className="text-xs font-medium text-slate-500 hover:text-slate-900 inline-flex items-center gap-1 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
-              <span>Close Partner Details</span>
+              <span>Close details</span>
             </button>
           )}
         </div>
 
         {isPartnersLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2">
+              <div key={i} className="p-4 space-y-2">
                 <Skeleton className="h-5 w-32" />
                 <Skeleton className="h-4 w-24" />
               </div>
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-white border border-slate-200 rounded-xl grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200 overflow-hidden">
             {partnerSummaries.map((p) => {
               const isSelected = p.partnerId === selectedPartnerId;
               return (
@@ -160,51 +209,44 @@ export const AccountsSummaryPage: React.FC = () => {
                   onClick={() =>
                     setSelectedPartnerId((prev) => (prev === p.partnerId ? null : p.partnerId))
                   }
-                  className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
-                    isSelected
-                      ? 'border-emerald-600 bg-white shadow-md ring-2 ring-emerald-500/15'
-                      : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-xs'
+                  className={`text-left p-4 sm:p-5 transition-colors cursor-pointer ${
+                    isSelected ? 'bg-slate-50' : 'bg-white hover:bg-slate-50/60'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2.5">
-                    <div className="flex items-center gap-2">
-                      <div
-                        className={`h-7 w-7 rounded-full flex items-center justify-center font-bold text-xs ${
-                          isSelected ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {p.partnerName.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <span className="font-bold text-slate-900 text-sm block leading-tight">
-                          {p.partnerName}
-                        </span>
-                        <span className="text-[11px] text-slate-500">
-                          {p.partnerPhone || 'Equal Partner'}
-                        </span>
-                      </div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <span className="font-semibold text-slate-900 text-sm block">
+                        {p.partnerName}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {p.partnerPhone || 'Equal Partner'}
+                      </span>
                     </div>
-                    <span className="text-[11px] font-semibold text-emerald-700">
-                      {isSelected ? 'Selected ✓' : 'View Details →'}
+                    <span
+                      className={`text-xs font-medium ${
+                        isSelected ? 'text-emerald-700' : 'text-slate-400'
+                      }`}
+                    >
+                      {isSelected ? 'Selected' : 'Details →'}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 text-[11px]">
-                    <div className="bg-emerald-50/70 rounded-lg p-1.5">
-                      <span className="text-emerald-800 block text-[10px]">Cash Held</span>
-                      <span className="font-mono font-bold text-emerald-700">
+                  <div className="space-y-1.5 pt-3 border-t border-slate-100 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Cash Held</span>
+                      <span className="font-medium tabular-nums text-emerald-700">
                         {formatINR(p.cashInHand ?? 0)}
                       </span>
                     </div>
-                    <div className="bg-blue-50/70 rounded-lg p-1.5">
-                      <span className="text-blue-800 block text-[10px]">Joma</span>
-                      <span className="font-mono font-bold text-blue-700">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Joma</span>
+                      <span className="font-medium tabular-nums text-slate-900">
                         {formatINR(p.totalContributions)}
                       </span>
                     </div>
-                    <div className="bg-rose-50/70 rounded-lg p-1.5">
-                      <span className="text-rose-800 block text-[10px]">Khoroch</span>
-                      <span className="font-mono font-bold text-rose-700">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-500">Khoroch</span>
+                      <span className="font-medium tabular-nums text-rose-600">
                         {formatINR(p.totalPersonallyPaidExpenses)}
                       </span>
                     </div>
@@ -215,31 +257,37 @@ export const AccountsSummaryPage: React.FC = () => {
           </div>
         )}
 
-        {/* Selected Partner Details Drawer / Panel */}
+        {/* Selected Partner Details Panel */}
         {selectedPartnerSummary && (
-          <div className="bg-white rounded-2xl border border-emerald-200 shadow-sm overflow-hidden">
-            <div className="p-4 bg-emerald-50/50 border-b border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+            <div className="px-4 py-3.5 bg-slate-50/70 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">
-                  {selectedPartnerSummary.partnerName} — Account Details
+                <h3 className="text-sm font-semibold text-slate-900">
+                  {selectedPartnerSummary.partnerName} — Account Ledger
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {selectedPartnerSummary.transactionCount} recorded entries for this partner
+                  {selectedPartnerSummary.transactionCount} recorded entries
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="success" className="bg-emerald-600 text-white border-0 gap-1">
-                  <Wallet className="w-3 h-3" />
-                  Cash in Hand: {formatINR(selectedPartnerSummary.cashInHand ?? 0)}
-                </Badge>
-                <Badge variant="default" className="bg-blue-600 text-white border-0 gap-1">
-                  <Landmark className="w-3 h-3" />
-                  Joma: {formatINR(selectedPartnerSummary.totalContributions)}
-                </Badge>
-                <Badge variant="outline" className="border-rose-200 text-rose-700 bg-rose-50/60 gap-1">
-                  <ArrowUpRight className="w-3 h-3" />
-                  Khoroch: {formatINR(selectedPartnerSummary.totalPersonallyPaidExpenses)}
-                </Badge>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <div>
+                  <span className="text-slate-500 mr-1.5">Cash Held:</span>
+                  <span className="font-semibold tabular-nums text-emerald-700">
+                    {formatINR(selectedPartnerSummary.cashInHand ?? 0)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 mr-1.5">Joma:</span>
+                  <span className="font-semibold tabular-nums text-slate-900">
+                    {formatINR(selectedPartnerSummary.totalContributions)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-slate-500 mr-1.5">Khoroch:</span>
+                  <span className="font-semibold tabular-nums text-rose-600">
+                    {formatINR(selectedPartnerSummary.totalPersonallyPaidExpenses)}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -257,33 +305,31 @@ export const AccountsSummaryPage: React.FC = () => {
                 {partnerDetails.transactions.map((tx: Transaction) => (
                   <div
                     key={tx._id}
-                    className="p-3.5 hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    className="px-4 py-3 hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
-                    <div className="space-y-1">
+                    <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        {tx.transactionType === 'PARTNER_CONTRIBUTION' ? (
-                          <Badge variant="default" className="bg-blue-600 text-white border-0 text-[10px] py-0.5">
-                            Contribution
-                          </Badge>
-                        ) : tx.transactionType === 'BUSINESS_INCOME' ? (
-                          <Badge variant="success" className="text-[10px] py-0.5 gap-1">
-                            <ArrowDownLeft className="w-3 h-3" />
-                            Cash In
-                          </Badge>
-                        ) : (
-                          <Badge variant="danger" className="text-[10px] py-0.5 gap-1">
-                            <ArrowUpRight className="w-3 h-3" />
-                            Expense
-                          </Badge>
-                        )}
-                        <span className="text-slate-500 inline-flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {formatDate(tx.transactionDate)}
+                        <span
+                          className={`font-medium ${
+                            tx.transactionType === 'BUSINESS_EXPENSE'
+                              ? 'text-rose-600'
+                              : tx.transactionType === 'BUSINESS_INCOME'
+                              ? 'text-emerald-700'
+                              : 'text-slate-700'
+                          }`}
+                        >
+                          {tx.transactionType === 'PARTNER_CONTRIBUTION'
+                            ? 'Contribution'
+                            : tx.transactionType === 'BUSINESS_INCOME'
+                            ? 'Cash In'
+                            : 'Expense'}
                         </span>
+                        <span className="text-slate-300">·</span>
+                        <span className="text-slate-500">{formatDate(tx.transactionDate)}</span>
                       </div>
-                      <p className="font-semibold text-slate-900">{tx.description}</p>
+                      <p className="font-medium text-slate-900 text-sm">{tx.description}</p>
                       {tx.relatedEvent && (
-                        <span className="text-[11px] text-slate-500 block">
+                        <span className="text-xs text-slate-500 block">
                           Event: {tx.relatedEvent.title}
                         </span>
                       )}
@@ -291,27 +337,23 @@ export const AccountsSummaryPage: React.FC = () => {
 
                     <div className="flex items-center gap-3 self-end sm:self-center">
                       <span
-                        className={`font-mono font-bold text-sm ${
-                          tx.transactionType === 'PARTNER_CONTRIBUTION'
-                            ? 'text-blue-600'
+                        className={`font-semibold tabular-nums text-sm ${
+                          tx.transactionType === 'BUSINESS_EXPENSE'
+                            ? 'text-rose-600'
                             : tx.transactionType === 'BUSINESS_INCOME'
-                            ? 'text-emerald-600'
-                            : 'text-rose-600'
+                            ? 'text-emerald-700'
+                            : 'text-slate-900'
                         }`}
                       >
-                        {tx.transactionType === 'PARTNER_CONTRIBUTION' ||
-                        tx.transactionType === 'BUSINESS_INCOME'
-                          ? '+'
-                          : '-'}
+                        {tx.transactionType === 'BUSINESS_EXPENSE' ? '-' : '+'}
                         {formatINR(tx.amount)}
                       </span>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs px-2"
+                        className="h-7 text-xs px-2.5"
                         onClick={() => setInspectTx(tx)}
                       >
-                        <Eye className="w-3 h-3 mr-1" />
                         Details
                       </Button>
                     </div>
@@ -321,33 +363,28 @@ export const AccountsSummaryPage: React.FC = () => {
             )}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* 1c. Common Business Expense Section */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-        <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-              <Building2 className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">Common Business Expenses</h3>
-              <p className="text-xs text-slate-500">
-                Expenses paid directly from the Common Business Account (UPI / Bank / Cheque)
-              </p>
-            </div>
+      {/* 4. Common Business Expenses Section */}
+      <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div className="px-4 py-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">Common Business Expenses</h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Paid directly from the Common Business Account (UPI, Bank, or Cheque)
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs">
-              <span className="text-rose-700 font-semibold mr-1.5">Common Expenses:</span>
-              <span className="font-mono font-bold text-rose-700">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <span className="text-slate-500 mr-1.5">Common Expenses:</span>
+              <span className="font-semibold tabular-nums text-rose-600">
                 {formatINR(overallSummary?.commonAccountExpenses ?? 0)}
               </span>
             </div>
-            <div className="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs">
-              <span className="text-slate-600 font-semibold mr-1.5">Common Balance:</span>
-              <span className="font-mono font-bold text-slate-900">
+            <div>
+              <span className="text-slate-500 mr-1.5">Common Balance:</span>
+              <span className="font-semibold tabular-nums text-slate-900">
                 {formatINR(overallSummary?.commonBusinessBalance ?? 0)}
               </span>
             </div>
@@ -363,7 +400,7 @@ export const AccountsSummaryPage: React.FC = () => {
         </div>
 
         {showCommonExpenses && (
-          <div className="border-t border-slate-100">
+          <div className="border-t border-slate-200">
             {isCommonExpensesLoading ? (
               <div className="p-4 space-y-2">
                 <Skeleton className="h-10 w-full" />
@@ -378,38 +415,34 @@ export const AccountsSummaryPage: React.FC = () => {
                 {commonExpensesList.map((tx: Transaction) => (
                   <div
                     key={tx._id}
-                    className="p-3.5 hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    className="px-4 py-3 hover:bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Badge variant="danger" className="text-[10px] py-0.5 gap-1">
-                          <ArrowUpRight className="w-3 h-3" />
-                          Common Expense{tx.paymentMethod ? ` • ${tx.paymentMethod.replace('_', ' ')}` : ''}
-                        </Badge>
-                        <span className="text-slate-500 inline-flex items-center gap-1">
-                          <Calendar className="w-3 h-3" />
-                          {formatDate(tx.transactionDate)}
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2 text-slate-500">
+                        <span className="font-medium text-rose-600">
+                          {tx.paymentMethod ? tx.paymentMethod.replace('_', ' ') : 'Common Account'}
                         </span>
+                        <span className="text-slate-300">·</span>
+                        <span>{formatDate(tx.transactionDate)}</span>
                       </div>
-                      <p className="font-semibold text-slate-900">{tx.description}</p>
+                      <p className="font-medium text-slate-900 text-sm">{tx.description}</p>
                       {tx.relatedEvent && (
-                        <span className="text-[11px] text-slate-500 block">
+                        <span className="text-xs text-slate-500 block">
                           Event: {tx.relatedEvent.title}
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-3 self-end sm:self-center">
-                      <span className="font-mono font-bold text-sm text-rose-600">
+                      <span className="font-semibold tabular-nums text-sm text-rose-600">
                         -{formatINR(tx.amount)}
                       </span>
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-7 text-xs px-2"
+                        className="h-7 text-xs px-2.5"
                         onClick={() => setInspectTx(tx)}
                       >
-                        <Eye className="w-3 h-3 mr-1" />
                         Details
                       </Button>
                     </div>
@@ -419,376 +452,311 @@ export const AccountsSummaryPage: React.FC = () => {
             )}
           </div>
         )}
-      </div>
+      </section>
 
-      {/* 2. Overall Financial Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-800 block">
-            Total Collections
-          </span>
-          {isLoading ? (
-            <Skeleton className="h-7 w-28 mt-1.5" />
-          ) : (
-            <p className="text-lg sm:text-xl font-black font-mono text-emerald-700 mt-1">
-              {formatINR(summary.totalCollection)}
-            </p>
-          )}
-          {summary.totalInvoiced > 0 && (
-            <span className="text-[11px] text-emerald-800/80 block mt-0.5">
-              Billed: {formatINR(summary.totalInvoiced)}
-            </span>
-          )}
-        </div>
-
-        <div className="p-4 rounded-2xl bg-rose-50/70 border border-rose-200/80">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-rose-800 block">
-            Total Expenses
-          </span>
-          {isLoading ? (
-            <Skeleton className="h-7 w-28 mt-1.5" />
-          ) : (
-            <p className="text-lg sm:text-xl font-black font-mono text-rose-600 mt-1">
-              {formatINR(summary.totalExpenses)}
-            </p>
-          )}
-        </div>
-
-        <div className="p-4 rounded-2xl bg-slate-900 text-white shadow-sm">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block">
-            Net Profit
-          </span>
-          {isLoading ? (
-            <Skeleton className="h-7 w-28 mt-1.5 bg-slate-700" />
-          ) : (
-            <p
-              className={`text-lg sm:text-xl font-black font-mono mt-1 ${
-                summary.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
-              {summary.totalProfit < 0 ? '-' : ''}
-              {formatINR(Math.abs(summary.totalProfit))}
-            </p>
-          )}
-        </div>
-
-        <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-900 block">
-            Pending Dues
-          </span>
-          {isLoading ? (
-            <Skeleton className="h-7 w-28 mt-1.5" />
-          ) : (
-            <p className="text-lg sm:text-xl font-black font-mono text-amber-800 mt-1">
-              {formatINR(summary.totalDue)}
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* 3. Search, Date Range & Due Filter */}
-      <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
-        <div className="w-full lg:w-72">
-          <Input
-            placeholder="Search event, guest or venue..."
-            leftIcon={<Search className="w-4 h-4 text-slate-400" />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 text-xs border-slate-200"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5">
-            <CalendarDays className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              aria-label="From date"
-              className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800"
-            />
-            <span className="text-slate-400">to</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              aria-label="To date"
-              className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800"
+      {/* 5. Event-Wise Breakdown & Filters */}
+      <section className="space-y-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="w-full lg:w-72">
+            <Input
+              placeholder="Search event, guest or venue..."
+              leftIcon={<Search className="w-4 h-4 text-slate-400" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="h-9 text-xs border-slate-200 bg-white"
             />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setOnlyWithDue((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition cursor-pointer ${
-              onlyWithDue
-                ? 'bg-rose-50 border-rose-300 text-rose-700'
-                : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            <AlertCircle className="w-3.5 h-3.5" />
-            <span>Only With Due</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                aria-label="From date"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+              />
+              <span className="text-slate-400">to</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                aria-label="To date"
+                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800"
+              />
+            </div>
 
-          {(search || startDate || endDate || onlyWithDue) && (
             <button
               type="button"
-              onClick={() => {
-                setSearch('');
-                setStartDate('');
-                setEndDate('');
-                setOnlyWithDue(false);
-              }}
-              className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-800 font-semibold"
+              onClick={() => setOnlyWithDue((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition cursor-pointer ${
+                onlyWithDue
+                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
             >
-              <X className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>Only With Due</span>
             </button>
-          )}
-        </div>
-      </div>
 
-      {/* 4. Error Banner */}
-      {isError && (
-        <Alert variant="error" title="Failed to load accounts summary">
-          {(error as Error)?.message || 'An error occurred while fetching event accounts.'}
-        </Alert>
-      )}
-
-      {/* 5. Event-Wise Accounts Breakdown */}
-      {isLoading ? (
-        <SkeletonTable rows={6} columns={6} />
-      ) : filteredEvents.length === 0 && !showGeneralRow ? (
-        <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-12 text-center space-y-2">
-          <Calculator className="w-8 h-8 text-slate-300 mx-auto" />
-          <p className="text-sm font-bold text-slate-800">No matching events found</p>
-          <p className="text-xs text-slate-500">
-            Try clearing your filters or create a new event to see its accounts here.
-          </p>
+            {(search || startDate || endDate || onlyWithDue) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('');
+                  setStartDate('');
+                  setEndDate('');
+                  setOnlyWithDue(false);
+                }}
+                className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 font-medium cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Clear</span>
+              </button>
+            )}
+          </div>
         </div>
-      ) : (
-        <>
-          {/* Desktop Table */}
-          <div className="hidden lg:block bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    <th className="py-3 px-4">Event &amp; Date</th>
-                    <th className="py-3 px-4 text-right">Collections / Billed</th>
-                    <th className="py-3 px-4 text-right">Expenses</th>
-                    <th className="py-3 px-4 text-right">Net Profit</th>
-                    <th className="py-3 px-4 text-right">Due Status</th>
-                    <th className="py-3 px-4 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredEvents.map((ev) => (
-                    <tr key={ev.eventId} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-3.5 px-4">
-                        <Link
-                          to={`/bookings/${ev.eventId}`}
-                          className="font-bold text-slate-900 hover:text-emerald-700 text-sm block"
-                        >
-                          {ev.title}
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-[11px]">
-                            <CalendarDays className="w-3 h-3" />
-                            {new Date(ev.eventDate).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
+
+        {isError && (
+          <Alert variant="error" title="Failed to load accounts summary">
+            {(error as Error)?.message || 'An error occurred while fetching event accounts.'}
+          </Alert>
+        )}
+
+        {isLoading ? (
+          <SkeletonTable rows={6} columns={6} />
+        ) : filteredEvents.length === 0 && !showGeneralRow ? (
+          <div className="bg-white rounded-xl border border-slate-200 p-12 text-center space-y-1.5">
+            <Calculator className="w-6 h-6 text-slate-300 mx-auto" />
+            <p className="text-sm font-medium text-slate-800">No matching events found</p>
+            <p className="text-xs text-slate-500">
+              Try clearing your filters or create a new event to see its accounts here.
+            </p>
+          </div>
+        ) : (
+          <>
+            {/* Desktop Table */}
+            <div className="hidden lg:block bg-white rounded-xl border border-slate-200 overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50/70 border-b border-slate-200 text-xs font-medium text-slate-500">
+                      <th className="py-3 px-4">Event &amp; Date</th>
+                      <th className="py-3 px-4 text-right">Collections / Billed</th>
+                      <th className="py-3 px-4 text-right">Expenses</th>
+                      <th className="py-3 px-4 text-right">Net Profit</th>
+                      <th className="py-3 px-4 text-right">Due Status</th>
+                      <th className="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredEvents.map((ev) => (
+                      <tr key={ev.eventId} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="py-3.5 px-4">
+                          <Link
+                            to={`/bookings/${ev.eventId}`}
+                            className="font-medium text-slate-900 hover:text-emerald-700 text-sm block"
+                          >
+                            {ev.title}
+                          </Link>
+                          <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+                            <span>
+                              {new Date(ev.eventDate).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                            {ev.guestName && (
+                              <>
+                                <span className="text-slate-300">·</span>
+                                <span>{ev.guestName}</span>
+                              </>
+                            )}
+                            {ev.guestAddress && (
+                              <>
+                                <span className="text-slate-300">·</span>
+                                <span className="truncate max-w-[200px]">{ev.guestAddress}</span>
+                              </>
+                            )}
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right tabular-nums">
+                          <span className="font-medium text-emerald-700 text-sm block">
+                            +{formatINR(ev.totalCollection)}
                           </span>
-                          {ev.guestAddress && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 font-medium text-[11px] max-w-[200px]">
-                              <MapPin className="w-3 h-3 shrink-0" />
-                              <span className="truncate">{ev.guestAddress}</span>
+                          {ev.invoiceCount > 0 && (
+                            <span className="text-xs text-slate-400">
+                              Bill: {formatINR(ev.totalInvoiced)}
                             </span>
                           )}
-                          {ev.guestName && (
-                            <span className="text-[11px] text-slate-500">{ev.guestName}</span>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right tabular-nums font-medium text-rose-600 text-sm">
+                          -{formatINR(ev.totalExpenses)}
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right tabular-nums">
+                          <span
+                            className={`font-semibold text-sm ${
+                              ev.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {ev.profit >= 0 ? '+' : '-'}
+                            {formatINR(Math.abs(ev.profit))}
+                          </span>
+                        </td>
+
+                        <td className="py-3.5 px-4 text-right tabular-nums text-xs">
+                          {ev.dueAmount > 0 ? (
+                            <span className="font-medium text-rose-600">
+                              Due {formatINR(ev.dueAmount)}
+                            </span>
+                          ) : ev.invoiceCount > 0 ? (
+                            <span className="font-medium text-emerald-700">Paid</span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
                           )}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        <span className="font-bold text-emerald-700 text-sm block">
-                          + {formatINR(ev.totalCollection)}
-                        </span>
-                        {ev.invoiceCount > 0 && (
-                          <span className="text-[11px] text-slate-500">
-                            Bill: {formatINR(ev.totalInvoiced)}
+                        <td className="py-3.5 px-4 text-right">
+                          <Link to={`/bookings/${ev.eventId}`}>
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
+                              <Eye className="w-3.5 h-3.5" />
+                              Details
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+
+                    {showGeneralRow && general && (
+                      <tr className="bg-slate-50/50">
+                        <td className="py-3.5 px-4">
+                          <span className="font-medium text-slate-900 text-sm block">
+                            General / Non-Event Entries
                           </span>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-rose-600 text-sm">
-                        - {formatINR(ev.totalExpenses)}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        <span
-                          className={`font-black text-sm ${
-                            ev.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
-                          }`}
-                        >
-                          {ev.profit >= 0 ? '+ ' : '- '}
-                          {formatINR(Math.abs(ev.profit))}
-                        </span>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        {ev.dueAmount > 0 ? (
-                          <Badge variant="danger" className="font-bold">
-                            Due: {formatINR(ev.dueAmount)}
-                          </Badge>
-                        ) : ev.invoiceCount > 0 ? (
-                          <Badge variant="success">Paid</Badge>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-
-                      <td className="py-3.5 px-4 text-right">
-                        <Link to={`/bookings/${ev.eventId}`}>
-                          <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
-                            <Eye className="w-3.5 h-3.5" />
-                            Details
-                          </Button>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-
-                  {showGeneralRow && general && (
-                    <tr className="bg-slate-50/60">
-                      <td className="py-3.5 px-4">
-                        <span className="font-bold text-slate-800 text-sm block">
-                          General / Non-Event Entries
-                        </span>
-                        <span className="text-[11px] text-slate-500">
-                          Standalone income, expenses, or bills not linked to a specific event
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        <span className="font-bold text-emerald-700 text-sm block">
-                          + {formatINR(general.totalCollection)}
-                        </span>
-                        {general.invoiceCount > 0 && (
-                          <span className="text-[11px] text-slate-500">
-                            Bill: {formatINR(general.totalInvoiced)}
+                          <span className="text-xs text-slate-500">
+                            Standalone income, expenses, or bills not linked to a specific event
                           </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-rose-600 text-sm">
-                        - {formatINR(general.totalExpenses)}
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        <span
-                          className={`font-black text-sm ${
-                            general.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
-                          }`}
-                        >
-                          {general.profit >= 0 ? '+ ' : '- '}
-                          {formatINR(Math.abs(general.profit))}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-mono">
-                        {general.dueAmount > 0 ? (
-                          <Badge variant="danger" className="font-bold">
-                            Due: {formatINR(general.dueAmount)}
-                          </Badge>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Link to="/transactions">
-                          <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
-                            <Eye className="w-3.5 h-3.5" />
-                            Ledger
-                          </Button>
-                        </Link>
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
+                        </td>
+                        <td className="py-3.5 px-4 text-right tabular-nums">
+                          <span className="font-medium text-emerald-700 text-sm block">
+                            +{formatINR(general.totalCollection)}
+                          </span>
+                          {general.invoiceCount > 0 && (
+                            <span className="text-xs text-slate-400">
+                              Bill: {formatINR(general.totalInvoiced)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 text-right tabular-nums font-medium text-rose-600 text-sm">
+                          -{formatINR(general.totalExpenses)}
+                        </td>
+                        <td className="py-3.5 px-4 text-right tabular-nums">
+                          <span
+                            className={`font-semibold text-sm ${
+                              general.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                            }`}
+                          >
+                            {general.profit >= 0 ? '+' : '-'}
+                            {formatINR(Math.abs(general.profit))}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right tabular-nums text-xs">
+                          {general.dueAmount > 0 ? (
+                            <span className="font-medium text-rose-600">
+                              Due {formatINR(general.dueAmount)}
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">—</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <Link to="/transactions">
+                            <Button size="sm" variant="outline" className="h-7 text-xs gap-1">
+                              <Eye className="w-3.5 h-3.5" />
+                              Ledger
+                            </Button>
+                          </Link>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
-          </div>
 
-          {/* Mobile Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:hidden gap-3">
-            {filteredEvents.map((ev) => (
-              <div
-                key={ev.eventId}
-                className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-xs"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <Link
-                      to={`/bookings/${ev.eventId}`}
-                      className="font-bold text-slate-900 text-sm hover:text-emerald-700"
-                    >
-                      {ev.title}
+            {/* Mobile Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:hidden gap-3">
+              {filteredEvents.map((ev) => (
+                <div
+                  key={ev.eventId}
+                  className="bg-white rounded-xl border border-slate-200 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        to={`/bookings/${ev.eventId}`}
+                        className="font-semibold text-slate-900 text-sm hover:text-emerald-700"
+                      >
+                        {ev.title}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+                        <span>
+                          {new Date(ev.eventDate).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </span>
+                        {ev.dueAmount > 0 && (
+                          <span className="font-medium text-rose-600">
+                            · Due {formatINR(ev.dueAmount)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Link to={`/bookings/${ev.eventId}`}>
+                      <Button size="sm" variant="outline" className="h-7 text-xs px-2.5">
+                        Details
+                      </Button>
                     </Link>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold text-[11px]">
-                        <CalendarDays className="w-3 h-3" />
-                        {new Date(ev.eventDate).toLocaleDateString('en-IN', {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 text-xs tabular-nums">
+                    <div>
+                      <span className="text-slate-500 block">Collections</span>
+                      <span className="font-medium text-emerald-700">
+                        {formatINR(ev.totalCollection)}
                       </span>
-                      {ev.dueAmount > 0 && (
-                        <Badge variant="danger" className="text-[10px]">
-                          Due: {formatINR(ev.dueAmount)}
-                        </Badge>
-                      )}
+                    </div>
+                    <div>
+                      <span className="text-slate-500 block">Expenses</span>
+                      <span className="font-medium text-rose-600">
+                        {formatINR(ev.totalExpenses)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-slate-500 block">Profit</span>
+                      <span
+                        className={`font-semibold ${
+                          ev.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        }`}
+                      >
+                        {ev.profit >= 0 ? '+' : '-'}
+                        {formatINR(Math.abs(ev.profit))}
+                      </span>
                     </div>
                   </div>
-                  <Link to={`/bookings/${ev.eventId}`}>
-                    <Button size="sm" variant="outline" className="h-7 text-xs px-2">
-                      <Eye className="w-3.5 h-3.5" />
-                    </Button>
-                  </Link>
                 </div>
-
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-xs font-mono">
-                  <div>
-                    <span className="text-[10px] font-sans text-slate-500 block">Collections</span>
-                    <span className="font-bold text-emerald-700">{formatINR(ev.totalCollection)}</span>
-                    {ev.invoiceCount > 0 && (
-                      <span className="text-[10px] font-sans text-slate-400 block">
-                        Bill: {formatINR(ev.totalInvoiced)}
-                      </span>
-                    )}
-                  </div>
-                  <div>
-                    <span className="text-[10px] font-sans text-slate-500 block">Expenses</span>
-                    <span className="font-bold text-rose-600">{formatINR(ev.totalExpenses)}</span>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] font-sans text-slate-500 block">Profit</span>
-                    <span
-                      className={`font-black ${
-                        ev.profit >= 0 ? 'text-emerald-700' : 'text-rose-600'
-                      }`}
-                    >
-                      {ev.profit >= 0 ? '+ ' : '- '}
-                      {formatINR(Math.abs(ev.profit))}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+              ))}
+            </div>
+          </>
+        )}
+      </section>
 
       <TransactionDetailsModal
         transaction={inspectTx}

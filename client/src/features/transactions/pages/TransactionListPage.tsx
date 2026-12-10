@@ -8,13 +8,9 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
-  ArrowDownLeft,
-  ArrowUpRight,
-  Landmark,
   Calendar,
   X,
   Minus,
-  Clock,
 } from 'lucide-react';
 import { transactionService } from '../services/transactionService';
 import { accountService } from '../../accounts/services/accountService';
@@ -141,18 +137,18 @@ export const TransactionListPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
-              Income & Expense Ledger
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
+              Income &amp; Expense Ledger
             </h1>
             {isFetching && !isLoading && (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-slate-400" />
             )}
           </div>
-          <p className="mt-0.5 sm:mt-1 text-xs sm:text-sm text-slate-500">
-            Track business income (green), business expenses (red), and partner payments
+          <p className="mt-1 text-sm text-slate-500">
+            Chronological record of business income, operational expenses, and partner entries.
           </p>
         </div>
 
@@ -161,7 +157,7 @@ export const TransactionListPage: React.FC = () => {
             <Button
               size="sm"
               leftIcon={<Plus className="w-4 h-4" />}
-              className="w-full sm:w-auto shadow-sm bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs"
+              className="w-full sm:w-auto bg-emerald-700 hover:bg-emerald-800 text-white font-medium text-xs"
             >
               Cash In (Income)
             </Button>
@@ -169,8 +165,9 @@ export const TransactionListPage: React.FC = () => {
           <Link to="/transactions/new?type=EXPENSE" className="w-full sm:w-auto">
             <Button
               size="sm"
+              variant="outline"
               leftIcon={<Minus className="w-4 h-4" />}
-              className="w-full sm:w-auto shadow-sm bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs"
+              className="w-full sm:w-auto border-rose-200 text-rose-700 hover:bg-rose-50 hover:border-rose-300 font-medium text-xs"
             >
               Cash Out (Expense)
             </Button>
@@ -182,78 +179,77 @@ export const TransactionListPage: React.FC = () => {
       <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto scrollbar-none pb-px text-xs sm:text-sm">
         <button
           onClick={() => handleTabChange('ALL')}
-          className={`px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'ALL'
-            ? 'border-slate-900 text-slate-900 font-semibold'
-            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            activeTab === 'ALL'
+              ? 'border-slate-900 text-slate-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
         >
-          All Ledger Entries
+          All Entries
         </button>
         <button
           onClick={() => handleTabChange('BUSINESS_INCOME')}
-          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'BUSINESS_INCOME'
-            ? 'border-emerald-600 text-emerald-700 font-semibold'
-            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            activeTab === 'BUSINESS_INCOME'
+              ? 'border-emerald-700 text-emerald-700 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
         >
-          <ArrowDownLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600" />
-          <span>Business Income</span>
+          Business Income
         </button>
         <button
           onClick={() => handleTabChange('BUSINESS_EXPENSE')}
-          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'BUSINESS_EXPENSE'
-            ? 'border-rose-600 text-rose-700 font-semibold'
-            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            activeTab === 'BUSINESS_EXPENSE'
+              ? 'border-rose-600 text-rose-600 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
         >
-          <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-600" />
-          <span>Business Expenses</span>
+          Business Expenses
         </button>
         <button
           onClick={() => handleTabChange('PARTNER_CONTRIBUTION')}
-          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'PARTNER_CONTRIBUTION'
-            ? 'border-blue-600 text-blue-700 font-semibold'
-            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            activeTab === 'PARTNER_CONTRIBUTION'
+              ? 'border-slate-900 text-slate-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
         >
-          <Landmark className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
-          <span>Partner Contributions</span>
+          Partner Contributions
         </button>
         <button
           onClick={() => handleTabChange('FUTURE')}
-          className={`flex items-center gap-1.5 px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${activeTab === 'FUTURE'
-            ? 'border-amber-600 text-amber-800 font-semibold'
-            : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-            }`}
+          className={`px-3 sm:px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+            activeTab === 'FUTURE'
+              ? 'border-slate-900 text-slate-900 font-semibold'
+              : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }`}
         >
-          <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-600" />
-          <span>Future Entries</span>
+          Future Entries
         </button>
       </div>
 
-      {/* 3. Search & Advanced Filtering Controls */}
-      <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-200/80 shadow-sm space-y-2.5 sm:space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3">
-          {/* Text Search */}
-          <div className="sm:col-span-12 md:col-span-6">
+      {/* 3. Compact Search & Filtering Toolbar */}
+      <div className="space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+          <div className="md:col-span-5">
             <Input
-              placeholder="Search by description or transaction note..."
+              placeholder="Search description or note..."
               leftIcon={<Search className="w-4 h-4 text-slate-400" />}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="border-slate-200 text-xs sm:text-sm h-9 sm:h-10"
+              className="border-slate-200 bg-white text-xs sm:text-sm h-9"
             />
           </div>
 
-          {/* Partner & Payment Source Filters side-by-side on mobile */}
-          <div className="grid grid-cols-2 gap-2 sm:col-span-12 md:col-span-6">
+          <div className="grid grid-cols-2 gap-2 md:col-span-4">
             <select
               value={selectedPartner}
               onChange={(e) => {
                 setSelectedPartner(e.target.value);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 h-9 sm:h-[38px] truncate"
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:border-slate-400 focus:outline-none h-9 truncate"
             >
               <option value="">All Partners</option>
               {partners.map((p) => (
@@ -269,20 +265,16 @@ export const TransactionListPage: React.FC = () => {
                 setSelectedPaymentSource(e.target.value as PaymentSource);
                 setPage(1);
               }}
-              className="w-full rounded-lg border border-slate-300 bg-white px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 h-9 sm:h-[38px] truncate"
+              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs sm:text-sm text-slate-900 focus:border-slate-400 focus:outline-none h-9 truncate"
             >
               <option value="">All Routes</option>
               <option value="COMMON_BUSINESS">Common Account</option>
               <option value="PARTNER_PERSONAL">Partner Personal</option>
             </select>
           </div>
-        </div>
 
-        {/* Date Range Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-            <span className="text-slate-500 font-medium text-[11px] sm:text-xs shrink-0">Date:</span>
+          <div className="md:col-span-3 flex items-center gap-1.5 text-xs">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0 hidden sm:block" />
             <input
               type="date"
               value={startDate}
@@ -290,9 +282,10 @@ export const TransactionListPage: React.FC = () => {
                 setStartDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full min-w-0 flex-1 rounded-md border border-slate-300 px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs text-slate-800"
+              aria-label="Start date"
+              className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 h-9"
             />
-            <span className="text-slate-400 text-[11px] shrink-0">to</span>
+            <span className="text-slate-400 shrink-0">–</span>
             <input
               type="date"
               value={endDate}
@@ -300,20 +293,23 @@ export const TransactionListPage: React.FC = () => {
                 setEndDate(e.target.value);
                 setPage(1);
               }}
-              className="w-full min-w-0 flex-1 rounded-md border border-slate-300 px-1.5 sm:px-2 py-1 text-[11px] sm:text-xs text-slate-800"
+              aria-label="End date"
+              className="w-full min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-800 h-9"
             />
           </div>
+        </div>
 
-          {hasActiveFilters && (
+        {hasActiveFilters && (
+          <div className="flex justify-end">
             <button
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 text-rose-600 hover:text-rose-800 font-medium text-xs shrink-0"
+              className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 font-medium text-xs cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
-              <span>Clear</span>
+              <span>Clear filters</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* 4. Error State */}
@@ -370,17 +366,17 @@ export const TransactionListPage: React.FC = () => {
 
           {/* 6. Pagination Controls */}
           {pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between bg-white px-4 py-3 rounded-xl border border-slate-200 text-sm shadow-sm">
+            <div className="flex items-center justify-between pt-2 text-sm">
               <div className="text-xs text-slate-500">
                 Showing{' '}
-                <span className="font-semibold text-slate-800">
+                <span className="font-medium text-slate-800">
                   {(pagination.page - 1) * pagination.limit + 1}
                 </span>{' '}
                 to{' '}
-                <span className="font-semibold text-slate-800">
+                <span className="font-medium text-slate-800">
                   {Math.min(pagination.page * pagination.limit, pagination.totalItems)}
                 </span>{' '}
-                of <span className="font-semibold text-slate-800">{pagination.totalItems}</span> entries
+                of <span className="font-medium text-slate-800">{pagination.totalItems}</span> entries
               </div>
 
               <div className="flex items-center gap-2">
@@ -393,7 +389,7 @@ export const TransactionListPage: React.FC = () => {
                 >
                   Previous
                 </Button>
-                <span className="text-xs font-semibold text-slate-700 px-2">
+                <span className="text-xs font-medium text-slate-600 px-2">
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
                 <Button

@@ -3,7 +3,7 @@ import { cn } from '../../lib/utils';
 
 export const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
   ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-x-auto rounded-lg border border-slate-200">
+    <div className="relative w-full overflow-x-auto rounded-xl border border-slate-200 bg-white">
       <table ref={ref} className={cn('w-full caption-bottom text-sm', className)} {...props} />
     </div>
   )
@@ -44,7 +44,7 @@ export const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      'h-10 px-4 text-left align-middle text-xs font-semibold text-slate-500 uppercase tracking-wider',
+      'h-10 px-4 text-left align-middle text-xs font-medium text-slate-500',
       className
     )}
     {...props}
