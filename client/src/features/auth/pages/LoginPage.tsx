@@ -90,7 +90,7 @@ export const LoginPage: React.FC = () => {
                 label="Partner Username"
                 id="username"
                 autoComplete="username"
-                placeholder="e.g. asit"
+                placeholder="Enter your username"
                 leftIcon={<User className="w-4 h-4 text-slate-400" />}
                 error={errors.username?.message}
                 disabled={isSubmitting}
